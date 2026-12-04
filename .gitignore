@@ -1,0 +1,6 @@
+# Large local inputs. Never commit them.
+data/
+
+# Local files.
+.DS_Store
+.claude/
