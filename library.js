@@ -1,0 +1,205 @@
+// The game library page. It lists the games from games.js.
+// It reads each game's saved progress from localStorage. It sends no data anywhere.
+(function () {
+  "use strict";
+
+  const THEME_KEY = "mlgames.theme";
+  const LAST_PLAYED_KEY = "mlgames.lastPlayed";
+  const THEMES = [
+    { id: "auto", icon: "◐", label: "Auto theme" },
+    { id: "light", icon: "☀", label: "Light theme" },
+    { id: "dark", icon: "☾", label: "Dark theme" },
+  ];
+
+  const ICONS = window.LL_ICONS || { icon: () => "" };
+  const games = window.LL_GAMES || [];
+  const root = document.getElementById("library");
+
+  let themeId = storageGet(THEME_KEY) || "auto";
+  let activeTag = "All";
+  let query = "";
+
+  function storageGet(key) {
+    try {
+      return localStorage.getItem(key);
+    } catch (e) {
+      return null;
+    }
+  }
+
+  function storageSet(key, value) {
+    try {
+      localStorage.setItem(key, value);
+    } catch (e) {
+      /* Storage is not available. The page works without it. */
+    }
+  }
+
+  function esc(text) {
+    return String(text).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
+  }
+
+  function applyTheme() {
+    if (themeId === "auto") document.documentElement.removeAttribute("data-theme");
+    else document.documentElement.setAttribute("data-theme", themeId);
+  }
+
+  function safeProgress(game) {
+    try {
+      return typeof game.progress === "function" ? game.progress() : null;
+    } catch (e) {
+      return null;
+    }
+  }
+
+  // Cover art. Each game can have its own drawing; unknown games get a generic cover.
+  const COVERS = {
+    "loss-landscape": `
+      <svg class="cover-art" viewBox="0 0 320 180" aria-hidden="true">
+        <rect width="320" height="180" class="cover-sky"/>
+        <path class="cover-hill far" d="M0,180 L0,140 Q70,118 150,138 T320,128 L320,180Z"/>
+        <path class="cover-hill near" d="M0,180 L0,158 Q90,146 180,160 T320,152 L320,180Z"/>
+        <path class="cover-contour" d="M10,52 C60,52 80,128 130,126 S200,58 240,70 S300,110 315,100"/>
+        <path class="cover-curve" d="M10,30 C60,30 82,112 130,110 S198,40 240,52 S298,92 315,82"/>
+        <path class="cover-trail" d="M30,32 L58,46 L82,76 L104,100 L126,110"/>
+        <circle class="cover-step" cx="30" cy="32" r="4"/><circle class="cover-step" cx="58" cy="46" r="4"/>
+        <circle class="cover-step" cx="82" cy="76" r="4"/><circle class="cover-step" cx="104" cy="100" r="4"/>
+        <circle class="cover-here" cx="128" cy="110" r="7"/>
+        <circle class="cover-node theory" cx="200" cy="118" r="7"/><circle class="cover-node data" cx="232" cy="134" r="7"/>
+        <circle class="cover-node infra" cx="266" cy="118" r="7"/><circle class="cover-node liftwing" cx="296" cy="136" r="7"/>
+        <g class="cover-terminal" transform="translate(196,14)">
+          <rect width="112" height="44" rx="5"/>
+          <text x="8" y="18">$ kubectl get pods</text>
+          <text x="8" y="33" class="bad">CrashLoopBackOff</text>
+        </g>
+      </svg>`,
+  };
+
+  function genericCover(game) {
+    return `<svg class="cover-art" viewBox="0 0 320 180" aria-hidden="true">
+        <rect width="320" height="180" class="cover-sky"/>
+        <text x="160" y="104" class="cover-letter">${esc(game.title[0])}</text>
+      </svg>`;
+  }
+
+  function progressBlock(progress) {
+    if (!progress) return `<div class="progress-empty">Not started yet</div>`;
+    return `<div class="progress">
+        <div class="progress-bar" role="progressbar" aria-valuenow="${progress.percent}" aria-valuemin="0" aria-valuemax="100" aria-label="Progress">
+          <span style="width:${progress.percent}%"></span>
+        </div>
+        <div class="progress-stats">${progress.stats.map(([value, label]) => `<span><b>${esc(value)}</b> ${esc(label)}</span>`).join("")}<span class="progress-percent">${progress.percent}%</span></div>
+      </div>`;
+  }
+
+  function gameCard(game) {
+    const progress = safeProgress(game);
+    return `
+      <article class="game-card" style="--accent:${game.accent || "var(--color-progressive)"}">
+        <a class="card-cover" href="${esc(game.path)}" data-play="${esc(game.id)}" tabindex="-1" aria-hidden="true">${COVERS[game.cover] || genericCover(game)}</a>
+        <div class="card-body">
+          <h2><a href="${esc(game.path)}" data-play="${esc(game.id)}">${esc(game.title)}</a></h2>
+          <p class="card-tagline">${esc(game.tagline)}</p>
+          <p class="card-description">${esc(game.description)}</p>
+          <ul class="tags">${game.tags.map((tag) => `<li>${esc(tag)}</li>`).join("")}</ul>
+          <div class="facts">${(game.facts || []).map(([value, label]) => `<span><b>${esc(value)}</b> ${esc(label)}</span>`).join("")}</div>
+          ${progressBlock(progress)}
+          <a class="btn primary" href="${esc(game.path)}" data-play="${esc(game.id)}">${progress ? "Continue" : "Play"} <span aria-hidden="true">→</span></a>
+        </div>
+      </article>`;
+  }
+
+  function comingSoonCard() {
+    return `
+      <article class="game-card placeholder">
+        <div class="placeholder-body">
+          ${ICONS.icon("puzzle", "placeholder-icon")}
+          <h2>Your game here</h2>
+          <p>Add a folder under <code>games/</code> and one entry in <code>games.js</code>. The README explains how.</p>
+        </div>
+      </article>`;
+  }
+
+  function continueBanner() {
+    const lastId = storageGet(LAST_PLAYED_KEY);
+    const started = games.filter((g) => safeProgress(g));
+    const game = started.find((g) => g.id === lastId) || started[0];
+    if (!game) return "";
+    const progress = safeProgress(game);
+    return `
+      <section class="continue" style="--accent:${game.accent || "var(--color-progressive)"}" aria-label="Continue playing">
+        <div class="continue-cover">${COVERS[game.cover] || genericCover(game)}</div>
+        <div class="continue-body">
+          <span class="eyebrow">Continue playing</span>
+          <h2>${esc(game.title)}</h2>
+          ${progressBlock(progress)}
+          <a class="btn primary" href="${esc(game.path)}" data-play="${esc(game.id)}">Continue <span aria-hidden="true">→</span></a>
+        </div>
+      </section>`;
+  }
+
+  function render() {
+    const allTags = ["All", ...new Set(games.flatMap((g) => g.tags))];
+    const visible = games.filter((game) => {
+      const tagOk = activeTag === "All" || game.tags.includes(activeTag);
+      const text = `${game.title} ${game.tagline} ${game.description} ${game.tags.join(" ")}`.toLowerCase();
+      return tagOk && (!query || text.includes(query.toLowerCase()));
+    });
+    const theme = THEMES.find((t) => t.id === themeId) || THEMES[0];
+    root.innerHTML = `
+      <header class="lib-header">
+        <div class="lib-brand">
+          <svg class="lib-logo" viewBox="0 0 32 32" aria-hidden="true"><path class="lib-logo-curve" d="M3 5 C 7 27, 12 27, 16 19 S 24 9, 29 26"/><circle class="lib-logo-dot" cx="11.6" cy="23.4" r="3.2"/></svg>
+          <span>ML Learning Games</span>
+        </div>
+        <button class="btn ghost icon-only" id="theme" title="${theme.label} (click to change)" aria-label="${theme.label} (click to change)">${theme.icon}</button>
+      </header>
+      <main class="lib-main">
+        <section class="lib-hero">
+          <h1>Learn ML engineering by playing</h1>
+          <p>Games for ML engineers: theory, LLM serving, MLOps, and Wikimedia's Lift Wing platform. Everything runs in your browser. No account, no tracking.</p>
+        </section>
+        ${continueBanner()}
+        <section class="lib-controls" aria-label="Filter games">
+          <div class="chips" role="group" aria-label="Topics">${allTags
+            .map((tag) => `<button class="chip-filter ${tag === activeTag ? "on" : ""}" data-tag="${esc(tag)}" aria-pressed="${tag === activeTag}">${esc(tag)}</button>`)
+            .join("")}</div>
+          <label class="search">${ICONS.icon("search")}<input id="search" type="search" placeholder="Search games" value="${esc(query)}" aria-label="Search games" /></label>
+        </section>
+        <h2 class="lib-section-title">All games <span>${visible.length} of ${games.length}</span></h2>
+        <section class="game-grid">
+          ${visible.map(gameCard).join("") || `<p class="empty">No game matches. Clear the filter or the search.</p>`}
+          ${activeTag === "All" && !query ? comingSoonCard() : ""}
+        </section>
+      </main>
+      <footer class="lib-footer">Progress stays in this browser. Nothing is sent anywhere. Content uses public Wikimedia documentation and links to its sources.<br>Code: <a href="LICENSE">GPL-3.0-or-later</a> · Content: <a href="LICENSE-CONTENT">CC BY-SA 4.0</a></footer>`;
+
+    root.querySelector("#theme").onclick = () => {
+      const index = THEMES.findIndex((t) => t.id === themeId);
+      themeId = THEMES[(index + 1) % THEMES.length].id;
+      storageSet(THEME_KEY, themeId);
+      applyTheme();
+      render();
+    };
+    root.querySelectorAll("[data-tag]").forEach((el) => {
+      el.onclick = () => {
+        activeTag = el.dataset.tag;
+        render();
+      };
+    });
+    const search = root.querySelector("#search");
+    search.oninput = () => {
+      query = search.value;
+      render();
+      const again = root.querySelector("#search");
+      again.focus();
+      again.setSelectionRange(again.value.length, again.value.length);
+    };
+    root.querySelectorAll("[data-play]").forEach((el) => {
+      el.addEventListener("click", () => storageSet(LAST_PLAYED_KEY, el.dataset.play));
+    });
+  }
+
+  applyTheme();
+  render();
+})();

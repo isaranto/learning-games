@@ -1,0 +1,73 @@
+# ML Learning Games
+
+Browser games for ML engineers: ML theory, LLM serving, MLOps, and
+Wikimedia's Lift Wing platform.
+
+Open `index.html` to see the game library. Each game also works on its own:
+open `games/<id>/index.html`. You need no server, no build step and no
+dependencies. The same files work on GitHub Pages or any static host.
+
+Progress stays in the browser's `localStorage`. Nothing is sent anywhere.
+
+## Games
+
+| Game | Folder | What it covers |
+|---|---|---|
+| Loss Landscape | `games/loss-landscape/` | 6 chapters, 149 challenges, incident bosses, and a Debug Dojo with a simulated shell. See its README. |
+
+## Layout
+
+```
+index.html               game library page
+library.js, library.css  library page code and styles
+games.js                 the list of games on the library page
+shared/
+  codex-tokens.css       Codex design tokens (colors, fonts, light and dark mode)
+  icons.js               original line icons
+games/
+  loss-landscape/        one folder per game, self-contained
+tools/
+  check-all.sh           runs every check in the repository
+  check-library.js       renders the library page with a stub DOM
+```
+
+## Add a game
+
+1. Create `games/<id>/` with its own `index.html`. Load the shared files with
+   relative paths: `../../shared/codex-tokens.css` and `../../shared/icons.js`.
+2. Add a link back to the library (`../../index.html`).
+3. Use a unique `localStorage` key prefix, for example `<id>.`. All games on
+   one host share one origin, so they share one `localStorage`.
+4. Add an entry to `games.js`: title, path, tagline, description, tags,
+   facts, and a `progress()` function that reads the game's saved state and
+   returns `null` (not started) or `{ percent, stats }`.
+5. Optionally add a cover drawing to `COVERS` in `library.js`.
+6. Run `sh tools/check-all.sh`.
+
+Share only stable code in `shared/` (tokens, icons). Do not share game
+engines: copy an engine and let it change on its own, so that a change for
+one game cannot break another.
+
+## Checks
+
+```
+sh tools/check-all.sh
+```
+
+It syntax-checks every script, renders the library page, and runs each game's
+own `tools/validate-content.js` and `tools/smoke-test.js` when they exist.
+
+## License
+
+- **Code** (engines, library page, tools, styles, icons): GNU General Public
+  License v3.0 or later (`GPL-3.0-or-later`). See `LICENSE`. The Wikimedia
+  ML team's `inference-services` repository also uses the GPL v3.
+- **Game content** (questions, answers, explanations, story text, and Debug
+  Dojo scenarios in `games/*/js/content/` and `games/*/js/dojo/`): Creative
+  Commons Attribution-ShareAlike 4.0 International (`CC-BY-SA-4.0`). See
+  `LICENSE-CONTENT`. Some content draws on public Wikitech, Meta-Wiki and
+  mediawiki.org pages, which are under CC BY-SA licenses. Each challenge
+  links to its source.
+
+The Wikimedia names and logos are trademarks of the Wikimedia Foundation.
+This project does not use the logos.

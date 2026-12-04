@@ -1,0 +1,43 @@
+#!/usr/bin/env node
+// Check the library page: load games.js and library.js with a stub DOM.
+// Render the page with and without saved progress, and fail on any exception.
+"use strict";
+
+const fs = require("fs");
+const path = require("path");
+const vm = require("vm");
+
+const root = path.join(__dirname, "..");
+const storage = {};
+const stub = () => ({
+  innerHTML: "", dataset: {}, value: "", onclick: null, oninput: null,
+  focus() {}, setSelectionRange() {}, addEventListener() {}, setAttribute() {}, removeAttribute() {},
+  querySelector() { return stub(); }, querySelectorAll() { return []; },
+});
+const libraryRoot = stub();
+const context = {
+  console,
+  document: { getElementById: () => libraryRoot, documentElement: stub() },
+  localStorage: { getItem: (k) => (k in storage ? storage[k] : null), setItem: (k, v) => { storage[k] = String(v); } },
+};
+context.window = context;
+vm.createContext(context);
+for (const file of ["shared/icons.js", "games.js", "library.js"]) {
+  vm.runInContext(fs.readFileSync(path.join(root, file), "utf8"), context, { filename: file });
+}
+const games = context.LL_GAMES;
+if (!games || !games.length) throw new Error("games.js lists no games");
+for (const game of games) {
+  if (!fs.existsSync(path.join(root, game.path))) throw new Error(`${game.id}: ${game.path} does not exist`);
+  if (game.progress() !== null) throw new Error(`${game.id}: progress() must be null before the game starts`);
+}
+if (!libraryRoot.innerHTML.includes("Loss Landscape")) throw new Error("the library did not render the game card");
+
+// Render again with some saved progress.
+storage["losslandscape.v1"] = JSON.stringify({ version: 1, started: true, levels: { "ch1-boss": { stars: 2, bestXp: 120 }, "ch1-theory": { stars: 3, bestXp: 300 } }, dojo: { "dojo-crashloop": { stars: 3, bestXp: 120 } } });
+vm.runInContext(fs.readFileSync(path.join(root, "library.js"), "utf8"), context, { filename: "library.js" });
+const progress = games[0].progress();
+if (!progress || progress.percent !== 7) throw new Error(`unexpected progress: ${JSON.stringify(progress)}`);
+if (!libraryRoot.innerHTML.includes("Continue playing")) throw new Error("the continue banner did not render");
+console.log(`Library: ${games.length} game(s), progress example ${progress.percent}% (${progress.stats.map((s) => s.join(" ")).join(", ")})`);
+console.log("OK");
