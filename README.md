@@ -221,7 +221,7 @@ games/
   …                      more on the way
 tools/
   check-all.sh           runs every check in the repository
-  sw-files.js            updates the list of files in sw.js
+  sw-files.js            updates sw.js's file list and the pages' ?v= stamps
   check-library.js       renders the library page with a stub DOM
   wikitech/build-db.py   builds data/wikitech.sqlite from a Wikitech dump (local only)
 docs/readme/             images for this README
@@ -249,7 +249,9 @@ docs/readme/             images for this README
 5. Optionally add a shortcut to `shortcuts` in `manifest.webmanifest`.
    A game with no `image` gets a drawn cover from `COVERS` in `library.js`.
 6. Run `node tools/sw-files.js` so the app stores the new files for offline
-   play. `tools/check-all.sh` fails until you do.
+   play. Run it again after every change to a script or stylesheet: it stamps
+   the links in each page with `?v=<hash>`, so browsers load the new version
+   instead of a cached one. `tools/check-all.sh` fails until you do.
 7. Run `sh tools/check-all.sh`.
 
 > [!TIP]
