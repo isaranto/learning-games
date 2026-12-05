@@ -124,6 +124,8 @@ code { background: var(--background-color-neutral-subtle); border: 1px solid var
 .cm-term { fill: var(--background-color-base); stroke: #2f8a3e; stroke-width: 3; }
 .cm-train { fill: var(--color-base); stroke: #ffcc33; stroke-width: 2; }
 .cm-board rect { fill: #111214; }
+.tr-title { font: 900 26px "Courier New", monospace; fill: #ffcc4d; letter-spacing: 3px; paint-order: stroke; stroke: #8c3a1b; stroke-width: 4px; }
+.tr-tag { font: 700 9px system-ui, sans-serif; fill: #fff; }
 .cm-board text { fill: #ffcc33; font: 9px var(--font-mono); }
 .ls-sky { fill: #070b16; }
 .ls-edge { fill: none; stroke: rgba(148, 163, 255, .25); stroke-width: 1.2; }

@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Token Rush</title>
+    <meta name="description" content="A run-and-gun platformer about AI engineering: beat failure modes with the right technique. Solo or two-player co-op." />
+    <link rel="stylesheet" href="../../shared/codex-tokens.css" />
+    <link rel="stylesheet" href="css/style.css" />
+    <link rel="icon" href="../../shared/brand/wikimedia.svg" type="image/svg+xml" />
+  </head>
+  <body>
+    <div id="app">
+      <div class="stage-wrap" id="stage-wrap">
+        <canvas id="game" width="960" height="544" aria-label="Token Rush game"></canvas>
+        <div id="hud" class="hud" hidden></div>
+        <div id="banner" class="banner" hidden></div>
+        <div id="screen" class="screen"></div>
+      </div>
+      <p class="controls-help" id="controls-help"></p>
+    </div>
+
+    <!-- Level pieces, then the stages in order. Load them before the engine. -->
+    <script src="js/levels.js"></script>
+    <script src="js/stages/1-prompt.js"></script>
+    <script src="js/stages/2-retrieval.js"></script>
+    <script src="js/stages/3-agents.js"></script>
+    <script src="js/stages/4-evals.js"></script>
+    <script src="js/stages/5-guardrails.js"></script>
+    <script src="js/stages/6-serving.js"></script>
+    <script src="../../shared/brand.js"></script>
+    <script src="js/audio.js"></script>
+    <script src="js/engine.js"></script>
+  </body>
+</html>

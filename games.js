@@ -118,5 +118,40 @@
         };
       },
     },
+    {
+      id: "token-rush",
+      title: "Token Rush",
+      path: "games/token-rush/index.html",
+      tagline: "A run-and-gun about AI engineering. Solo or co-op.",
+      description:
+        "A side-scrolling platformer. Enemies are failure modes such as hallucinations, runaway agents and prompt injections, and only the right technique beats each one. Six stages: prompting, RAG, agents, evals, security and serving.",
+      tags: ["AI engineering", "RAG", "Agents", "Evals", "LLM security", "Co-op"],
+      cover: "token-rush",
+      accent: "#ffcc4d",
+      facts: [
+        ["6", "stages"],
+        ["24", "failure modes"],
+        ["2", "players"],
+      ],
+      // Read the game's own saved state. Return null when the player has not started.
+      progress() {
+        const saved = readJson("tokenrush.v1");
+        if (!saved || !saved.started) return null;
+        const records = Object.values(saved.stages || {});
+        const stars = records.reduce((sum, r) => sum + (r.stars || 0), 0);
+        // 6 stages, 3 stars each.
+        const maxStars = 6 * 3;
+        const cleared = records.filter((r) => r.stars >= 1).length;
+        const best = records.reduce((sum, r) => sum + (r.best || 0), 0);
+        return {
+          percent: Math.round((stars / maxStars) * 100),
+          stats: [
+            [best.toLocaleString("en-US"), "points"],
+            [`★ ${stars}/${maxStars}`, "stars"],
+            [`${cleared}/6`, "stages"],
+          ],
+        };
+      },
+    },
   ];
 })();

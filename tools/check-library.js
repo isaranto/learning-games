@@ -39,6 +39,14 @@ vm.runInContext(fs.readFileSync(path.join(root, "library.js"), "utf8"), context,
 const progress = games[0].progress();
 if (!progress || progress.percent !== 7) throw new Error(`unexpected progress: ${JSON.stringify(progress)}`);
 if (!libraryRoot.innerHTML.includes("Continue playing")) throw new Error("the continue banner did not render");
+// Token Rush reads its own key.
+const tokenRush = games.find((g) => g.id === "token-rush");
+if (tokenRush) {
+  storage["tokenrush.v1"] = JSON.stringify({ version: 1, started: true, stages: { prompt: { stars: 3, best: 9000 }, retrieval: { stars: 1, best: 4000 } }, codex: {} });
+  const p = tokenRush.progress();
+  if (!p || p.percent !== 22 || p.stats[2][0] !== "2/6") throw new Error(`unexpected Token Rush progress: ${JSON.stringify(p)}`);
+}
+
 // The second game reads its own key.
 const cacheMiss = games.find((g) => g.id === "cache-miss");
 if (cacheMiss) {
