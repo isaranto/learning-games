@@ -129,6 +129,25 @@ endless **Overload** mode, for 1–2 operators.
 <a href="games/peak-load/"><img src="docs/readme/peak-load.webp" alt="Peak Load" /></a>
 </td>
 </tr>
+
+<tr>
+<td width="50%">
+<a href="games/gradient-travel/"><img src="docs/readme/gradient-travel.webp" alt="Gradient Travel" /></a>
+</td>
+<td width="50%" valign="top">
+
+### 🧭 Gradient Travel
+**Get your weights home. You cannot steer: you can only tune the optimizer.**
+
+A traveller crosses a loss landscape by real gradient descent. Set the learning
+rate, momentum, schedule, warmup, batch size, clipping, Adam, weight decay and
+early stopping, then read why each run diverged, stalled or overfit.
+**12 levels**, one new knob each.
+
+`Training` `Optimizers` `Learning rate` `Regularisation`
+
+</td>
+</tr>
 </table>
 
 Each game has its own README with chapters, controls and content notes:
@@ -136,7 +155,8 @@ Each game has its own README with chapters, controls and content notes:
 [Cache Miss](games/cache-miss/README.md) ·
 [Latent Space](games/latent-space/README.md) ·
 [Token Rush](games/token-rush/README.md) ·
-[Peak Load](games/peak-load/README.md)
+[Peak Load](games/peak-load/README.md) ·
+[Gradient Travel](games/gradient-travel/README.md)
 
 ## 🚀 Quick start
 
@@ -197,6 +217,7 @@ games/
   latent-space/
   token-rush/
   peak-load/
+  gradient-travel/
   …                      more on the way
 tools/
   check-all.sh           runs every check in the repository

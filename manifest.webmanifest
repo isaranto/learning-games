@@ -89,6 +89,16 @@
           "sizes": "192x192"
         }
       ]
+    },
+    {
+      "name": "Gradient Travel",
+      "url": "games/gradient-travel/index.html",
+      "icons": [
+        {
+          "src": "shared/app/icon-192.png",
+          "sizes": "192x192"
+        }
+      ]
     }
   ]
 }

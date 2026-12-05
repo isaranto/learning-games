@@ -147,6 +147,20 @@
         <g fill="#4dd2ff">${[0, 1, 2, 3].map((i) => `<rect x="${270 + i * 10}" y="38" width="6" height="6" opacity="${1 - i * 0.22}"/>`).join("")}</g>
         <text x="300" y="172" text-anchor="end" class="pl-title">PEAK LOAD</text>
       </svg>`,
+    "gradient-travel": `
+      <svg class="cover-art gt-cover" viewBox="0 0 320 180" aria-hidden="true">
+        <defs><radialGradient id="gt-g" cx="0.72" cy="0.42" r="0.75">
+          <stop offset="0" stop-color="#12545c"/><stop offset=".18" stop-color="#227a68"/><stop offset=".38" stop-color="#5c9c58"/>
+          <stop offset=".58" stop-color="#b0b462"/><stop offset=".78" stop-color="#d6ba78"/><stop offset="1" stop-color="#8a6270"/></radialGradient></defs>
+        <rect width="320" height="180" fill="url(#gt-g)"/>
+        <g fill="none" stroke="#1c1430" stroke-opacity=".35">${[18, 34, 52, 72, 96, 124, 156].map((r) => `<ellipse cx="230" cy="76" rx="${r * 1.5}" ry="${r}"/>`).join("")}</g>
+        <ellipse cx="230" cy="76" rx="27" ry="18" fill="none" stroke="#fff0b0" stroke-width="2" stroke-dasharray="5 4"/>
+        <path class="gt-trail" d="M42,142 L70,118 L58,104 L96,98 L88,84 L128,86 L150,76 L182,80 L204,74 L222,77"/>
+        <path d="M30,148 L42,128 L54,148 Z" fill="#ff9f43" stroke="#3b1f0b" stroke-width="2"/>
+        <g transform="translate(230,76)"><rect x="-9" y="-6" width="18" height="12" fill="#fff4d6" stroke="#4a2c10" stroke-width="2"/><path d="M-13,-5 L0,-17 L13,-5 Z" fill="#c8432b" stroke="#4a2c10" stroke-width="2"/></g>
+        <text x="16" y="28" class="gt-title">GRADIENT TRAVEL</text>
+        <text x="16" y="44" class="gt-sub">θ ← θ − η∇L</text>
+      </svg>`,
   };
 
   function genericCover(game) {
