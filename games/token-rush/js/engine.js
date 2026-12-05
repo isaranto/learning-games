@@ -541,7 +541,7 @@
         </div>
         <p class="meta">${STAGES.length} shifts · ${cleared} cleared · prompting, RAG, agents, evals, security, serving</p>
         <div class="toggles"><button class="chip" data-go="sound">${SFX.sound ? "🔊 Sound on" : "🔇 Sound off"}</button><button class="chip" data-go="music">${SFX.music ? "♫ Music on" : "♫ Music off"}</button></div>
-        <p class="fine">${BRAND.img ? BRAND.img("wikimedia", "fine-logo", "") : ""} Part of the learning games. No data leaves your browser.</p>
+        <p class="fine">${BRAND.img ? BRAND.img("wikimedia", "fine-logo", "") : ""} Part of Inference Arcade. No data leaves your browser.</p>
       </div>`, { kind: "title-screen", onKey: menuKeys() });
     bindGo();
   }

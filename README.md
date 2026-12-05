@@ -1,7 +1,7 @@
 <div align="center">
 
 <a href="https://isaranto.github.io/learning-games/">
-  <img src="docs/readme/banner.png" alt="ML Learning Games: five browser games about ML theory, LLM serving, MLOps, AI engineering and Wikimedia's infrastructure" width="100%" />
+  <img src="docs/readme/banner.webp" alt="Inference Arcade: browser games about ML theory, LLM serving, MLOps, AI engineering and Wikimedia's infrastructure" width="100%" />
 </a>
 
 <br />
@@ -12,7 +12,7 @@
 <a href="#-license"><img src="https://img.shields.io/badge/content-CC_BY--SA_4.0-f472b6?style=for-the-badge&labelColor=0b0f1c" alt="CC BY-SA 4.0" /></a>
 
 <p>
-  <b>Learn ML engineering by playing.</b><br />
+  <b>Inference Arcade</b>: learn ML engineering by playing.<br />
   No account · no tracking · no build step · no dependencies
 </p>
 
@@ -30,7 +30,6 @@
 
 <table>
   <tr>
-    <td align="center"><h3>5</h3><sub>games</sub></td>
     <td align="center"><h3>300+</h3><sub>challenges</sub></td>
     <td align="center"><h3>240</h3><sub>AI concepts in play</sub></td>
     <td align="center"><h3>13</h3><sub>simulated shell sessions</sub></td>
@@ -55,13 +54,13 @@ simulated shell.
 
 </td>
 <td width="50%">
-<a href="games/loss-landscape/"><img src="docs/readme/loss-landscape.png" alt="Loss Landscape" /></a>
+<a href="games/loss-landscape/"><img src="docs/readme/loss-landscape.webp" alt="Loss Landscape" /></a>
 </td>
 </tr>
 
 <tr>
 <td width="50%">
-<a href="games/cache-miss/"><img src="docs/readme/cache-miss.png" alt="Cache Miss" /></a>
+<a href="games/cache-miss/"><img src="docs/readme/cache-miss.webp" alt="Cache Miss" /></a>
 </td>
 <td width="50%" valign="top">
 
@@ -91,13 +90,13 @@ lightning-round quiz. Made for team events.
 
 </td>
 <td width="50%">
-<a href="games/latent-space/"><img src="docs/readme/latent-space.png" alt="Latent Space" /></a>
+<a href="games/latent-space/"><img src="docs/readme/latent-space.webp" alt="Latent Space" /></a>
 </td>
 </tr>
 
 <tr>
 <td width="50%">
-<a href="games/token-rush/"><img src="docs/readme/token-rush.png" alt="Token Rush" /></a>
+<a href="games/token-rush/"><img src="docs/readme/token-rush.webp" alt="Token Rush" /></a>
 </td>
 <td width="50%" valign="top">
 
@@ -127,7 +126,7 @@ endless **Overload** mode, for 1–2 operators.
 
 </td>
 <td width="50%">
-<a href="games/peak-load/"><img src="docs/readme/peak-load.png" alt="Peak Load" /></a>
+<a href="games/peak-load/"><img src="docs/readme/peak-load.webp" alt="Peak Load" /></a>
 </td>
 </tr>
 </table>
@@ -157,7 +156,7 @@ GitHub Pages or any static host.
 Progress stays in your browser's `localStorage`. Nothing is sent anywhere.
 
 <div align="center">
-  <img src="docs/readme/library.png" alt="The game library page" width="85%" />
+  <img src="docs/readme/library.webp" alt="The game library page" width="85%" />
   <br /><sub>The library: filter by topic, search, and see your progress in every game.</sub>
 </div>
 
@@ -197,6 +196,7 @@ games/
   latent-space/
   token-rush/
   peak-load/
+  …                      more on the way
 tools/
   check-all.sh           runs every check in the repository
   sw-files.js            updates the list of files in sw.js

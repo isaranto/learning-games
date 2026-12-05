@@ -1515,7 +1515,7 @@
           <button class="chip" data-go="sound">${saved.sound ? "🔊 Sound" : "🔇 Sound"}</button>
           <button class="chip" data-go="music">${saved.music ? "♫ Music" : "♫ Music off"}</button>
         </div>
-        <p class="fine">${BRAND.img ? BRAND.img("wikimedia", "fine-logo", "") : ""} Part of the learning games. Original game; no data leaves your browser.</p>
+        <p class="fine">${BRAND.img ? BRAND.img("wikimedia", "fine-logo", "") : ""} Part of Inference Arcade. Original game; no data leaves your browser.</p>
       </div>`, "title-screen");
     bind({
       play: renderCampaign,
