@@ -1,40 +1,201 @@
-# ML Learning Games
+<div align="center">
 
-Browser games for ML engineers and Wikimedia engineers: ML theory, LLM
-serving, MLOps, AI engineering, Wikimedia's Lift Wing platform, and
-Wikimedia's production infrastructure.
+<a href="https://isaranto.github.io/learning-games/">
+  <img src="docs/readme/banner.webp" alt="Inference Arcade: browser games about ML theory, LLM serving, MLOps, AI engineering and Wikimedia's infrastructure" width="100%" />
+</a>
 
-Open `index.html` to see the game library. Each game also works on its own:
-open `games/<id>/index.html`. You need no server, no build step and no
-dependencies. The same files work on GitHub Pages or any static host.
+<br />
 
-Progress stays in the browser's `localStorage`. Nothing is sent anywhere.
+<a href="https://isaranto.github.io/learning-games/"><img src="https://img.shields.io/badge/▶_Play_now-in_your_browser-22d3ee?style=for-the-badge&labelColor=0b0f1c" alt="Play now" /></a>
+<a href="#-install-as-an-app"><img src="https://img.shields.io/badge/PWA-works_offline-ffcc4d?style=for-the-badge&labelColor=0b0f1c" alt="Installable, works offline" /></a>
+<a href="#-license"><img src="https://img.shields.io/badge/code-GPL--3.0-818cf8?style=for-the-badge&labelColor=0b0f1c" alt="GPL-3.0" /></a>
+<a href="#-license"><img src="https://img.shields.io/badge/content-CC_BY--SA_4.0-f472b6?style=for-the-badge&labelColor=0b0f1c" alt="CC BY-SA 4.0" /></a>
 
-## Install as an app
+<p>
+  <b>Inference Arcade</b>: learn ML engineering by playing.<br />
+  No account · no tracking · no build step · no dependencies
+</p>
 
-Served over HTTPS (GitHub Pages is), the whole library is one installable app
-(a Progressive Web App) with every game in it. On Android, open the library or
-any game in Chrome and tap **Install app**, or use the browser menu →
-**Install app** / **Add to Home screen**. On iPhone, use Safari → Share →
-**Add to Home Screen**. Long-press the app icon on Android for shortcuts to
-each game.
+<p>
+  <a href="#-the-games">Games</a> ·
+  <a href="#-quick-start">Quick start</a> ·
+  <a href="#-install-as-an-app">Install</a> ·
+  <a href="#-add-a-game">Add a game</a> ·
+  <a href="#-license">License</a>
+</p>
 
-The installed app stores every game, so it also works offline. Online it
+</div>
+
+<br />
+
+<table>
+  <tr>
+    <td align="center"><h3>300+</h3><sub>challenges</sub></td>
+    <td align="center"><h3>240</h3><sub>AI concepts in play</sub></td>
+    <td align="center"><h3>13</h3><sub>simulated shell sessions</sub></td>
+    <td align="center"><h3>0</h3><sub>bytes sent anywhere</sub></td>
+  </tr>
+</table>
+
+## 🎮 The games
+
+<table>
+<tr>
+<td width="50%" valign="top">
+
+### 🏔️ Loss Landscape
+**From attention math to your first Lift Wing incident.**
+
+An RPG map in 6 chapters with **149 challenges**. Bet on your confidence,
+fight incident bosses, and fix broken services in the **Debug Dojo**, a
+simulated shell.
+
+`ML theory` `LLM serving` `MLOps` `Lift Wing` `Terminal`
+
+</td>
+<td width="50%">
+<a href="games/loss-landscape/"><img src="docs/readme/loss-landscape.webp" alt="Loss Landscape" /></a>
+</td>
+</tr>
+
+<tr>
+<td width="50%">
+<a href="games/cache-miss/"><img src="docs/readme/cache-miss.webp" alt="Cache Miss" /></a>
+</td>
+<td width="50%" valign="top">
+
+### 🚇 Cache Miss
+**Ride a Wikipedia request from DNS to the database.**
+
+Wikimedia infrastructure drawn as a metro map: **8 lines, 152 challenges**,
+and 8 real incidents as termini. Rebuild what happened, then debug it from
+**7 bastion sessions**.
+
+`Wikimedia SRE` `CDN` `MediaWiki` `Kubernetes` `Incidents`
+
+</td>
+</tr>
+
+<tr>
+<td width="50%" valign="top">
+
+### 🌌 Latent Space
+**A team word game of hidden AI concepts, for 4–8 players.**
+
+Two rival labs, two Prompters, one-word clues and **240 concepts** from ML,
+LLMs, agents and MLOps. Never wake the Rogue AI. Each board ends with a
+lightning-round quiz. Made for team events.
+
+`Team game` `Party` `LLMs` `Agents` `MLOps`
+
+</td>
+<td width="50%">
+<a href="games/latent-space/"><img src="docs/readme/latent-space.webp" alt="Latent Space" /></a>
+</td>
+</tr>
+
+<tr>
+<td width="50%">
+<a href="games/token-rush/"><img src="docs/readme/token-rush.webp" alt="Token Rush" /></a>
+</td>
+<td width="50%" valign="top">
+
+### 📟 Token Rush
+**An on-call shift for an AI product.**
+
+The pager is going off. Each ticket shows a symptom and an SLA: work out the
+failure mode and deploy the fix before the error budget runs out.
+**6 shifts, 24 failure modes**, and a SEV-1 to end each shift.
+
+`AI engineering` `RAG` `Evals` `LLM security`
+
+</td>
+</tr>
+
+<tr>
+<td width="50%" valign="top">
+
+### ⚡ Peak Load
+**Run the LLM serving floor for a week. Solo or co-op.**
+
+Requests flood in, GPUs wait. Batch them, keep caches warm, don't blow the
+KV memory, shed load and route to the right model. **6 shifts** plus an
+endless **Overload** mode, for 1–2 operators.
+
+`LLM serving` `Batching` `KV cache` `Co-op`
+
+</td>
+<td width="50%">
+<a href="games/peak-load/"><img src="docs/readme/peak-load.webp" alt="Peak Load" /></a>
+</td>
+</tr>
+
+<tr>
+<td width="50%">
+<a href="games/gradient-travel/"><img src="docs/readme/gradient-travel.webp" alt="Gradient Travel" /></a>
+</td>
+<td width="50%" valign="top">
+
+### 🧭 Gradient Travel
+**Get your weights home. You cannot steer: you can only tune the optimizer.**
+
+A traveller crosses a loss landscape by real gradient descent. Set the learning
+rate, momentum, schedule, warmup, batch size, clipping, Adam, weight decay and
+early stopping, then read why each run diverged, stalled or overfit.
+**12 levels**, one new knob each.
+
+`Training` `Optimizers` `Learning rate` `Regularisation`
+
+</td>
+</tr>
+</table>
+
+Each game has its own README with chapters, controls and content notes:
+[Loss Landscape](games/loss-landscape/README.md) ·
+[Cache Miss](games/cache-miss/README.md) ·
+[Latent Space](games/latent-space/README.md) ·
+[Token Rush](games/token-rush/README.md) ·
+[Peak Load](games/peak-load/README.md) ·
+[Gradient Travel](games/gradient-travel/README.md)
+
+## 🚀 Quick start
+
+**Play online:** **[isaranto.github.io/learning-games](https://isaranto.github.io/learning-games/)**
+
+**Play locally:**
+
+```sh
+git clone https://github.com/isaranto/learning-games.git
+open learning-games/index.html        # or just double-click it
+```
+
+That's it. You need no server, no build step and no dependencies. Each game
+also works on its own: open `games/<id>/index.html`. The same files work on
+GitHub Pages or any static host.
+
+Progress stays in your browser's `localStorage`. Nothing is sent anywhere.
+
+<div align="center">
+  <img src="docs/readme/library.webp" alt="The game library page" width="85%" />
+  <br /><sub>The library: filter by topic, search, and see your progress in every game.</sub>
+</div>
+
+## 📱 Install as an app
+
+Served over HTTPS (GitHub Pages is), the whole library is one installable
+app (a Progressive Web App) with every game in it.
+
+| Platform | How |
+|---|---|
+| **Android** | Open the library or any game in Chrome and tap **Install app**, or use the menu → **Install app** / **Add to Home screen**. Long-press the icon for shortcuts to each game. |
+| **iPhone / iPad** | Safari → Share → **Add to Home Screen**. |
+| **Desktop** | Chrome or Edge → the install icon in the address bar. |
+
+The installed app stores every game, so it **works offline**. Online it
 always loads the newest files. Opening `index.html` as a local file still
 works, without install or offline support.
 
-## Games
-
-| Game | Folder | What it covers |
-|---|---|---|
-| Loss Landscape | `games/loss-landscape/` | 6 chapters, 149 challenges, incident bosses, and a Debug Dojo with a simulated shell. See its README. |
-| Cache Miss | `games/cache-miss/` | Wikimedia infrastructure as a metro map: 8 lines, 152 challenges, 8 real incidents as termini, and 7 bastion sessions with a simulated shell. See its README. |
-| Latent Space | `games/latent-space/` | A team word game for 4–8 players: two labs, two Prompters, one-word clues, 240 concepts from ML, LLMs, agents and MLOps, and a lightning-round quiz after each board. See its README. |
-| Token Rush | `games/token-rush/` | An on-call triage game about AI engineering: incident tickets show a symptom and an SLA, and you deploy the technique that fixes each one. 6 shifts, 24 failure modes, 36 stand-up questions, and a SEV-1 with three symptoms to end each shift. See its README. |
-| Peak Load | `games/peak-load/` | A co-op game about serving LLMs, for 1–2 operators with one action button: 6 shifts (batching, prefix caching, KV memory, load shedding, model routing, continuous batching and GPU failures), an endless Overload mode, debriefs and 18 review questions. See its README. |
-| Gradient Travel | `games/gradient-travel/` | A puzzle game about training dynamics: a traveller crosses a loss landscape by real gradient descent, and you tune the optimizer to get them home. 12 levels add one knob each (learning rate, momentum, schedules, warmup, clipping, Adam, batch size, early stopping, weight decay), every run gets a diagnosis, and a field manual explains each knob with sources. See its README. |
-
-## Layout
+## 🗂️ Layout
 
 ```
 index.html               game library page
@@ -56,14 +217,21 @@ games/
   token-rush/
   peak-load/
   gradient-travel/
+  …                      more on the way
 tools/
   check-all.sh           runs every check in the repository
   sw-files.js            updates the list of files in sw.js
   check-library.js       renders the library page with a stub DOM
   wikitech/build-db.py   builds data/wikitech.sqlite from a Wikitech dump (local only)
+docs/readme/             images for this README
 ```
 
-## Add a game
+## 🧩 Add a game
+
+<details>
+<summary><b>Step-by-step guide</b></summary>
+
+<br />
 
 1. Create `games/<id>/` with its own `index.html`. Load the shared files with
    relative paths: `../../shared/codex-tokens.css` and `../../shared/icons.js`.
@@ -82,33 +250,39 @@ tools/
    play. `tools/check-all.sh` fails until you do.
 7. Run `sh tools/check-all.sh`.
 
-Share only stable code in `shared/` (tokens, icons). Do not share game
-engines: copy an engine and let it change on its own, so that a change for
-one game cannot break another.
+> [!TIP]
+> Share only stable code in `shared/` (tokens, icons). Do not share game
+> engines: copy an engine and let it change on its own, so that a change for
+> one game cannot break another.
 
-## Checks
+</details>
 
-```
+## ✅ Checks
+
+```sh
 sh tools/check-all.sh
 ```
 
 It syntax-checks every script, renders the library page, and runs each game's
 own `tools/validate-content.js` and `tools/smoke-test.js` when they exist.
 
-## License
+## 📜 License
 
-- **Code** (engines, library page, tools, styles, icons): GNU General Public
-  License v3.0 or later (`GPL-3.0-or-later`). See `LICENSE`. The Wikimedia
-  ML team's `inference-services` repository also uses the GPL v3.
-- **Game content** (questions, answers, explanations, story text, and Debug
-  Dojo scenarios in `games/*/js/content/` and `games/*/js/dojo/`): Creative
-  Commons Attribution-ShareAlike 4.0 International (`CC-BY-SA-4.0`). See
-  `LICENSE-CONTENT`. Some content draws on public Wikitech, Meta-Wiki and
-  mediawiki.org pages, which are under CC BY-SA licenses. Each challenge
-  links to its source.
+| What | License |
+|---|---|
+| **Code**: engines, library page, tools, styles, icons | [GPL-3.0-or-later](LICENSE) (the Wikimedia ML team's `inference-services` repository also uses the GPL v3) |
+| **Game content**: questions, answers, explanations, story text, and Debug Dojo scenarios in `games/*/js/content/` and `games/*/js/dojo/` | [CC BY-SA 4.0](LICENSE-CONTENT) |
+
+Some content draws on public Wikitech, Meta-Wiki and mediawiki.org pages,
+which are under CC BY-SA licenses. Each challenge links to its source.
 
 The Wikimedia names and logos are trademarks of the Wikimedia Foundation.
 The games show the official logos from Wikimedia Commons. They are in
 `shared/brand/`, which lists the source of each file. The logos are not
 covered by the GPL or CC BY-SA licenses above. This is not an official
 Wikimedia Foundation product.
+
+<div align="center">
+<br />
+<sub>Made for ML engineers who learn better by breaking things on purpose.</sub>
+</div>

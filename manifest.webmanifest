@@ -1,7 +1,7 @@
 {
-  "name": "ML Learning Games",
-  "short_name": "ML Games",
-  "description": "Learning games for ML engineers and Wikimedia engineers: ML theory, LLM serving, MLOps, Wikimedia infrastructure, a platformer, a co-op serving game and a team word game about AI concepts.",
+  "name": "Inference Arcade",
+  "short_name": "Arcade",
+  "description": "Learning games for ML engineers and Wikimedia engineers: ML theory, LLM serving, MLOps, AI engineering and Wikimedia infrastructure, in browser games that work offline.",
   "id": "./",
   "start_url": "./",
   "scope": "./",
