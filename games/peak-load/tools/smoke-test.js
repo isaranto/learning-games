@@ -19,7 +19,7 @@ const check = (ok, message) => {
   if (!ok) throw new Error(message);
 };
 const html = fs.readFileSync(path.join(root, "index.html"), "utf8");
-const scripts = [...html.matchAll(/<script src="([^"]+)"><\/script>/g)].map((m) => m[1]);
+const scripts = [...html.matchAll(/<script src="([^"?]+)(?:\?v=[^"]*)?"><\/script>/g)].map((m) => m[1]);
 
 // ------------------------------------------------------------ part 1: rules
 const simCtx = { console, Math, Date, JSON };

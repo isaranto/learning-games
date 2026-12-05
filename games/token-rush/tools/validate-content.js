@@ -12,7 +12,7 @@ const context = { console };
 context.window = context;
 vm.createContext(context);
 const html = fs.readFileSync(path.join(root, "index.html"), "utf8");
-for (const [, src] of html.matchAll(/<script src="(js\/stages\/[^"]+)"><\/script>/g)) {
+for (const [, src] of html.matchAll(/<script src="(js\/stages\/[^"?]+)(?:\?v=[^"]*)?"><\/script>/g)) {
   vm.runInContext(fs.readFileSync(path.join(root, src), "utf8"), context, { filename: src });
 }
 

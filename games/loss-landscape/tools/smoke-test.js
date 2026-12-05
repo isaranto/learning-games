@@ -66,7 +66,7 @@ vm.createContext(context);
 
 // Load scripts in the order of index.html.
 const html = fs.readFileSync(path.join(root, "index.html"), "utf8");
-const scripts = [...html.matchAll(/<script src="([^"]+)"><\/script>/g)].map((m) => m[1]);
+const scripts = [...html.matchAll(/<script src="([^"?]+)(?:\?v=[^"]*)?"><\/script>/g)].map((m) => m[1]);
 for (const src of scripts) {
   if (!fs.existsSync(path.join(root, src))) {
     console.log(`SKIP  ${src} (file not found)`);

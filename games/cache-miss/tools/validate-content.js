@@ -14,7 +14,7 @@ context.window = context;
 vm.createContext(context);
 
 const html = fs.readFileSync(path.join(root, "index.html"), "utf8");
-const contentScripts = [...html.matchAll(/<script src="(js\/(?:(?:lines|bastion)\/[^"]+|guide\.js))"><\/script>/g)].map((m) => m[1]);
+const contentScripts = [...html.matchAll(/<script src="(js\/(?:(?:lines|bastion)\/[^"?]+|guide\.js))(?:\?v=[^"]*)?"><\/script>/g)].map((m) => m[1]);
 for (const src of contentScripts) vm.runInContext(fs.readFileSync(path.join(root, src), "utf8"), context, { filename: src });
 
 const lines = context.CM_LINES || [];

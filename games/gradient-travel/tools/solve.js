@@ -13,7 +13,7 @@ function load() {
   context.window = context;
   vm.createContext(context);
   const html = fs.readFileSync(path.join(root, "index.html"), "utf8");
-  for (const [, src] of html.matchAll(/<script src="(js\/(?:core\.js|content\/[^"]+))"><\/script>/g)) {
+  for (const [, src] of html.matchAll(/<script src="(js\/(?:core\.js|content\/[^"?]+))(?:\?v=[^"]*)?"><\/script>/g)) {
     vm.runInContext(fs.readFileSync(path.join(root, src), "utf8"), context, { filename: src });
   }
   return context;

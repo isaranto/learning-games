@@ -43,7 +43,7 @@ context.addEventListener = (type, fn) => (listeners[type] = listeners[type] || [
 vm.createContext(context);
 
 const html = fs.readFileSync(path.join(root, "index.html"), "utf8");
-for (const [, src] of html.matchAll(/<script src="([^"]+)"><\/script>/g)) {
+for (const [, src] of html.matchAll(/<script src="([^"?]+)(?:\?v=[^"]*)?"><\/script>/g)) {
   vm.runInContext(fs.readFileSync(path.join(root, src), "utf8"), context, { filename: src });
 }
 if (!hooks) throw new Error("the engine did not call TR_TEST_HOOK");

@@ -67,7 +67,7 @@ for (const page of ["index.html", ...games.map((g) => g.path)]) {
   const html = fs.readFileSync(path.join(root, page), "utf8");
   const up = page === "index.html" ? "" : "../../";
   if (!html.includes(`<link rel="manifest" href="${up}manifest.webmanifest"`)) throw new Error(`${page} does not link the app manifest`);
-  if (!html.includes(`<script src="${up}shared/pwa.js"></script>`)) throw new Error(`${page} does not load shared/pwa.js`);
+  if (!new RegExp(`<script src="${up}shared/pwa\\.js(\\?v=[0-9a-f]+)?"></script>`).test(html)) throw new Error(`${page} does not load shared/pwa.js`);
 }
 for (const icon of manifest.icons) if (!fs.existsSync(path.join(root, icon.src))) throw new Error(`manifest icon missing: ${icon.src}`);
 for (const shortcut of manifest.shortcuts || []) if (!fs.existsSync(path.join(root, shortcut.url))) throw new Error(`manifest shortcut missing: ${shortcut.url}`);

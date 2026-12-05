@@ -1,9 +1,9 @@
 // Service worker for the installed app: the library and every game.
 // It stores all game files when the app is installed, so the games work offline.
 // Online it always fetches the newest file and refreshes the stored copy
-// (network first); offline it serves the stored copy. Requests skip the
-// browser's HTTP cache ("no-cache": revalidate, usually a cheap 304), so a new
-// release shows up on the next load instead of after the host's cache time.
+// (network first); offline it serves the stored copy. Pages load scripts and
+// styles as file?v=<hash> (tools/sw-files.js), so a release changes their URLs;
+// offline, the stored copy is found whatever the ?v= (ignoreSearch).
 // The FILES list is generated: run `node tools/sw-files.js` after adding or
 // removing a file. tools/check-all.sh fails when the list is out of date.
 "use strict";
@@ -142,7 +142,7 @@ self.addEventListener("fetch", (event) => {
   const request = event.request;
   if (request.method !== "GET" || new URL(request.url).origin !== self.location.origin) return;
   event.respondWith(
-    fetch(request, { cache: "no-cache" })
+    fetch(request)
       .then((response) => {
         if (response && response.ok && response.type === "basic") {
           const copy = response.clone();

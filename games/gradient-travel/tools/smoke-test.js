@@ -96,7 +96,7 @@ const bowl = (o) => Object.assign({ id: "t", knobs: Object.keys(CORE.KNOBS), lea
 
 // ------------------------------------------------------------ part 2: the engine with a stub DOM
 const html = fs.readFileSync(path.join(root, "index.html"), "utf8");
-const scripts = [...html.matchAll(/<script src="([^"]+)"><\/script>/g)].map((m) => m[1]);
+const scripts = [...html.matchAll(/<script src="([^"?]+)(?:\?v=[^"]*)?"><\/script>/g)].map((m) => m[1]);
 const noop = () => {};
 const ctx2d = new Proxy({}, {
   get(target, key) {

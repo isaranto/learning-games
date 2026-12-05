@@ -50,7 +50,7 @@ context.window.addEventListener = () => {};
 vm.createContext(context);
 
 const html = fs.readFileSync(path.join(root, "index.html"), "utf8");
-const scripts = [...html.matchAll(/<script src="([^"]+)"><\/script>/g)].map((m) => m[1]);
+const scripts = [...html.matchAll(/<script src="([^"?]+)(?:\?v=[^"]*)?"><\/script>/g)].map((m) => m[1]);
 assert.deepStrictEqual(scripts, ["../../shared/pwa.js", "js/words.js", "js/core.js", "js/fx.js", "js/engine.js"]);
 for (const src of scripts) {
   let code = fs.readFileSync(path.join(root, src), "utf8");
