@@ -55,6 +55,16 @@
 
   // Cover art. Each game can have its own drawing; unknown games get a generic cover.
   const COVERS = {
+    "latent-space": `
+      <svg class="cover-art ls-cover" viewBox="0 0 320 180" aria-hidden="true">
+        <rect width="320" height="180" class="ls-sky"/>
+        <path class="ls-edge" d="M40,40 L120,70 L200,36 L280,64 M120,70 L160,130 L240,140 M200,36 L240,140 M40,40 L60,140 L160,130"/>
+        ${[[40, 40], [120, 70], [200, 36], [280, 64], [60, 140], [160, 130], [240, 140]].map(([x, y], i) => `<circle class="ls-node ${i % 2 ? "b" : "a"}" cx="${x}" cy="${y}" r="5"/>`).join("")}
+        <g transform="translate(70,58)">
+          ${[0, 1, 2, 3, 4].map((c) => [0, 1, 2].map((r) => `<rect class="ls-card ${["a", "", "b", "", "n", "a", "b", "", "x", "", "", "a", "", "b", ""][r * 5 + c]}" x="${c * 37}" y="${r * 24}" width="33" height="20" rx="3"/>`).join("")).join("")}
+        </g>
+        <text x="160" y="160" class="ls-title">LATENT SPACE</text>
+      </svg>`,
     "loss-landscape": `
       <svg class="cover-art" viewBox="0 0 320 180" aria-hidden="true">
         <rect width="320" height="180" class="cover-sky"/>

@@ -125,6 +125,16 @@ code { background: var(--background-color-neutral-subtle); border: 1px solid var
 .cm-train { fill: var(--color-base); stroke: #ffcc33; stroke-width: 2; }
 .cm-board rect { fill: #111214; }
 .cm-board text { fill: #ffcc33; font: 9px var(--font-mono); }
+.ls-sky { fill: #070b16; }
+.ls-edge { fill: none; stroke: rgba(148, 163, 255, .25); stroke-width: 1.2; }
+.ls-node.a { fill: #22d3ee; }
+.ls-node.b { fill: #f59e0b; }
+.ls-card { fill: #1d2a4d; stroke: rgba(255, 255, 255, .15); }
+.ls-card.a { fill: #22d3ee; }
+.ls-card.b { fill: #f59e0b; }
+.ls-card.n { fill: #3b455c; }
+.ls-card.x { fill: #0b0b0f; stroke: #ef4444; stroke-width: 1.5; }
+.ls-title { fill: #e7ecff; font: 900 16px var(--font-sans); letter-spacing: .3em; text-anchor: middle; }
 .cover-letter { fill: var(--color-placeholder); font: 72px var(--font-serif); text-anchor: middle; }
 
 .lib-footer { text-align: center; color: var(--color-subtle); font-size: .8125em; padding: 24px 16px 40px; border-top: 1px solid var(--border-color-muted); }

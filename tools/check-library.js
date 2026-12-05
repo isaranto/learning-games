@@ -46,5 +46,12 @@ if (cacheMiss) {
   const p = cacheMiss.progress();
   if (!p || p.percent !== 4 || p.stats[2][0] !== "1/8") throw new Error(`unexpected Cache Miss progress: ${JSON.stringify(p)}`);
 }
+const latent = games.find((g) => g.id === "latent-space");
+if (latent) {
+  if (latent.progress() !== null) throw new Error("Latent Space: progress() must be null before the game starts");
+  storage["latentspace.v1"] = JSON.stringify({ version: 1, started: true, stats: { rounds: 2 }, learned: { TOKEN: 1, LOSS: 1, DRIFT: 1 }, mastered: { TOKEN: 1 } });
+  const p = latent.progress();
+  if (!p || p.percent !== 1 || p.stats[1][0] !== "3/240" || p.stats[0][0] !== "2") throw new Error(`unexpected Latent Space progress: ${JSON.stringify(p)}`);
+}
 console.log(`Library: ${games.length} game(s), progress example ${progress.percent}% (${progress.stats.map((s) => s.join(" ")).join(", ")})`);
 console.log("OK");

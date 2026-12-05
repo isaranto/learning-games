@@ -16,6 +16,7 @@ Progress stays in the browser's `localStorage`. Nothing is sent anywhere.
 |---|---|---|
 | Loss Landscape | `games/loss-landscape/` | 6 chapters, 149 challenges, incident bosses, and a Debug Dojo with a simulated shell. See its README. |
 | Cache Miss | `games/cache-miss/` | Wikimedia infrastructure as a metro map: 8 lines, 152 challenges, 8 real incidents as termini, and 7 bastion sessions with a simulated shell. See its README. |
+| Latent Space | `games/latent-space/` | A team word game for 4–8 players: two labs, two Prompters, one-word clues, 240 concepts from ML, LLMs, agents and MLOps, and a lightning-round quiz after each board. See its README. |
 
 ## Layout
 
@@ -31,6 +32,7 @@ shared/
 games/
   loss-landscape/        one folder per game, self-contained
   cache-miss/
+  latent-space/
 tools/
   check-all.sh           runs every check in the repository
   check-library.js       renders the library page with a stub DOM

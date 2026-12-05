@@ -84,5 +84,39 @@
         };
       },
     },
+    {
+      id: "latent-space",
+      title: "Latent Space",
+      path: "games/latent-space/index.html",
+      tagline: "A team word game of hidden AI concepts, for 4–8 players.",
+      description:
+        "Two rival labs, two Prompters, one-word clues. Find your concepts among 25 terms from ML, LLMs, agents and MLOps, and never wake the Rogue AI. Lightning-round quizzes after every board.",
+      tags: ["Team game", "Party", "LLMs", "Agents", "ML theory", "MLOps"],
+      cover: "latent-space",
+      accent: "#22d3ee",
+      facts: [
+        ["4–8", "players"],
+        ["240", "concepts"],
+        ["6", "packs"],
+      ],
+      // Read the game's own saved state. Return null when the player has not started.
+      progress() {
+        const saved = readJson("latentspace.v1");
+        if (!saved || !saved.started) return null;
+        // The number of concepts in games/latent-space/js/words.js (tools/validate-content.js checks it).
+        const total = 240;
+        const discovered = Object.keys(saved.learned || {}).length;
+        const mastered = Object.keys(saved.mastered || {}).length;
+        const rounds = (saved.stats && saved.stats.rounds) || 0;
+        return {
+          percent: Math.min(100, Math.round((discovered / total) * 100)),
+          stats: [
+            [`${rounds}`, rounds === 1 ? "round" : "rounds"],
+            [`${discovered}/${total}`, "concepts"],
+            [`★ ${mastered}`, "mastered"],
+          ],
+        };
+      },
+    },
   ];
 })();
