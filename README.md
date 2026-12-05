@@ -31,6 +31,7 @@ works, without install or offline support.
 | Cache Miss | `games/cache-miss/` | Wikimedia infrastructure as a metro map: 8 lines, 152 challenges, 8 real incidents as termini, and 7 bastion sessions with a simulated shell. See its README. |
 | Latent Space | `games/latent-space/` | A team word game for 4–8 players: two labs, two Prompters, one-word clues, 240 concepts from ML, LLMs, agents and MLOps, and a lightning-round quiz after each board. See its README. |
 | Token Rush | `games/token-rush/` | A run-and-gun platformer about AI engineering, solo or 2-player co-op: 6 stages, 24 failure modes to beat with the right technique, 36 eval questions, and bosses that show production symptoms. See its README. |
+| Peak Load | `games/peak-load/` | A co-op game about serving LLMs, for 1–2 operators: carry requests to GPUs, batch them, keep prefix caches warm, avoid out-of-memory crashes and shed load in a traffic spike. A debrief explains the results. See its README. |
 
 ## Layout
 
@@ -52,6 +53,7 @@ games/
   cache-miss/
   latent-space/
   token-rush/
+  peak-load/
 tools/
   check-all.sh           runs every check in the repository
   sw-files.js            updates the list of files in sw.js

@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Peak Load</title>
+    <meta name="description" content="A co-op game about serving LLMs: batch requests, keep the prefix cache warm, avoid out-of-memory crashes and shed load in a traffic spike." />
+    <meta name="theme-color" content="#101418" />
+    <link rel="manifest" href="../../manifest.webmanifest" />
+    <link rel="apple-touch-icon" href="../../shared/app/apple-touch-icon.png" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-title" content="ML Games" />
+    <link rel="stylesheet" href="../../shared/codex-tokens.css" />
+    <link rel="stylesheet" href="css/style.css" />
+    <link rel="icon" href="../../shared/brand/wikimedia.svg" type="image/svg+xml" />
+  </head>
+  <body>
+    <div id="app">
+      <div class="stage-wrap" id="stage-wrap">
+        <canvas id="game" width="960" height="544" aria-label="Peak Load game"></canvas>
+        <div id="banner" class="banner" hidden></div>
+        <div id="touch" class="touch" hidden>
+          <div class="stick"><div class="knob"></div></div>
+          <button class="tbtn grab" data-touch="grab" aria-label="Grab or drop">Grab</button>
+          <button class="tbtn use" data-touch="use" aria-label="Use">Use</button>
+          <button class="tbtn pause" aria-label="Pause">❚❚</button>
+        </div>
+        <div id="screen" class="screen"></div>
+      </div>
+      <p class="controls-help" id="controls-help"></p>
+    </div>
+
+    <!-- The installable app: service worker and install button. -->
+    <script src="../../shared/pwa.js"></script>
+    <!-- Content, then the simulation, then the engine. -->
+    <script src="js/content/manual.js"></script>
+    <script src="js/content/shift-1.js"></script>
+    <script src="../../shared/brand.js"></script>
+    <script src="js/sim.js"></script>
+    <script src="js/engine.js"></script>
+  </body>
+</html>

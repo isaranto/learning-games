@@ -1,7 +1,7 @@
 {
   "name": "ML Learning Games",
   "short_name": "ML Games",
-  "description": "Learning games for ML engineers and Wikimedia engineers: ML theory, LLM serving, MLOps, Wikimedia infrastructure, a platformer and a team word game about AI concepts.",
+  "description": "Learning games for ML engineers and Wikimedia engineers: ML theory, LLM serving, MLOps, Wikimedia infrastructure, a platformer, a co-op serving game and a team word game about AI concepts.",
   "id": "./",
   "start_url": "./",
   "scope": "./",
@@ -73,6 +73,16 @@
     {
       "name": "Token Rush",
       "url": "games/token-rush/index.html",
+      "icons": [
+        {
+          "src": "shared/app/icon-192.png",
+          "sizes": "192x192"
+        }
+      ]
+    },
+    {
+      "name": "Peak Load",
+      "url": "games/peak-load/index.html",
       "icons": [
         {
           "src": "shared/app/icon-192.png",

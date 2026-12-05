@@ -121,6 +121,22 @@
           ${BRAND.url("wikipedia") ? `<image href="${BRAND.url("wikipedia")}" x="-7" y="-10" width="14" height="14"/>` : ""}</g>
         <g class="cm-board" transform="translate(196,4)"><rect width="118" height="18" rx="3"/><text x="6" y="13">EDGE → CORE  12:04</text></g>
       </svg>`,
+    "peak-load": `
+      <svg class="cover-art pl-cover" viewBox="0 0 320 180" aria-hidden="true">
+        <rect width="320" height="180" fill="#0c121c"/>
+        <g stroke="#1b2738" stroke-width="1">${[20, 52, 84, 116, 148].map((y) => `<line x1="0" y1="${y}" x2="320" y2="${y}"/>`).join("")}</g>
+        <rect x="10" y="14" width="44" height="156" rx="6" fill="#141d2c" stroke="#2a3a55"/>
+        <g>${[["#4dd2ff", "S"], ["#9dff8a", "C"], ["#ff7ad9", "L"], ["#ffb347", "D"], ["#4dd2ff", "S"]].map(([c, l], i) => `<rect x="16" y="${22 + i * 29}" width="32" height="20" rx="4" fill="#151b26" stroke="${c}" stroke-width="1.5"/><circle cx="24" cy="${32 + i * 29}" r="5" fill="${c}"/><text x="24" y="${34.5 + i * 29}" text-anchor="middle" class="pl-l">${l}</text>`).join("")}</g>
+        <rect x="150" y="14" width="110" height="54" rx="8" fill="#1a2536" stroke="#4dd2ff" stroke-width="2"/>
+        <text x="160" y="30" class="pl-t">GPU 1</text><rect x="160" y="52" width="90" height="6" fill="#0b1018"/><rect x="160" y="52" width="20" height="6" fill="#ff9f43"/><rect x="180" y="52" width="40" height="6" fill="#9dff8a"/>
+        <rect x="150" y="80" width="110" height="54" rx="8" fill="#3a1218" stroke="#ff6b6b" stroke-width="2"/>
+        <text x="160" y="96" class="pl-t">GPU 2</text><text x="160" y="120" class="pl-oom">CUDA OOM</text>
+        <circle cx="105" cy="98" r="10" fill="#1d2635" stroke="#ffd166" stroke-width="3"/>
+        <rect x="92" y="70" width="26" height="14" rx="3" fill="#151b26" stroke="#9dff8a"/>
+        <circle cx="105" cy="140" r="10" fill="#1d2635" stroke="#c792ff" stroke-width="3"/>
+        <g fill="#4dd2ff">${[0, 1, 2, 3].map((i) => `<rect x="${270 + i * 10}" y="38" width="6" height="6" opacity="${1 - i * 0.22}"/>`).join("")}</g>
+        <text x="300" y="172" text-anchor="end" class="pl-title">PEAK LOAD</text>
+      </svg>`,
   };
 
   function genericCover(game) {

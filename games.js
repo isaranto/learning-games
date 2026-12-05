@@ -153,5 +153,40 @@
         };
       },
     },
+    {
+      id: "peak-load",
+      title: "Peak Load",
+      path: "games/peak-load/index.html",
+      tagline: "Run the LLM serving floor on launch day. Solo or co-op.",
+      description:
+        "Carry requests to GPU trays and launch batches. Keep each system prompt's KV cache warm, keep long contexts inside GPU memory, and shed load when a traffic spike hits. A debrief explains what went wrong.",
+      tags: ["LLM serving", "Batching", "KV cache", "Load shedding", "Co-op"],
+      cover: "peak-load",
+      accent: "#4dd2ff",
+      facts: [
+        ["1–2", "operators"],
+        ["2", "GPUs"],
+        ["4", "concepts"],
+      ],
+      // Read the game's own saved state. Return null when the player has not started.
+      progress() {
+        const saved = readJson("peakload.v1");
+        if (!saved || !saved.started) return null;
+        const records = Object.values(saved.shifts || {});
+        const stars = records.reduce((sum, r) => sum + (r.stars || 0), 0);
+        // 1 shift, 3 stars.
+        const maxStars = 1 * 3;
+        const best = records.reduce((m, r) => Math.max(m, r.goodput || 0), 0);
+        const plays = records.reduce((sum, r) => sum + (r.plays || 0), 0);
+        return {
+          percent: Math.round((stars / maxStars) * 100),
+          stats: [
+            [`${Math.round(best * 100)}%`, "best SLO"],
+            [`★ ${stars}/${maxStars}`, "stars"],
+            [`${plays}`, plays === 1 ? "shift" : "shifts"],
+          ],
+        };
+      },
+    },
   ];
 })();
