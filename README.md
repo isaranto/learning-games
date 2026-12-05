@@ -32,6 +32,7 @@ works, without install or offline support.
 | Latent Space | `games/latent-space/` | A team word game for 4–8 players: two labs, two Prompters, one-word clues, 240 concepts from ML, LLMs, agents and MLOps, and a lightning-round quiz after each board. See its README. |
 | Token Rush | `games/token-rush/` | An on-call triage game about AI engineering: incident tickets show a symptom and an SLA, and you deploy the technique that fixes each one. 6 shifts, 24 failure modes, 36 stand-up questions, and a SEV-1 with three symptoms to end each shift. See its README. |
 | Peak Load | `games/peak-load/` | A co-op game about serving LLMs, for 1–2 operators with one action button: 6 shifts (batching, prefix caching, KV memory, load shedding, model routing, continuous batching and GPU failures), an endless Overload mode, debriefs and 18 review questions. See its README. |
+| Gradient Travel | `games/gradient-travel/` | A puzzle game about training dynamics: a traveller crosses a loss landscape by real gradient descent, and you tune the optimizer to get them home. 12 levels add one knob each (learning rate, momentum, schedules, warmup, clipping, Adam, batch size, early stopping, weight decay), every run gets a diagnosis, and a field manual explains each knob with sources. See its README. |
 
 ## Layout
 
@@ -54,6 +55,7 @@ games/
   latent-space/
   token-rush/
   peak-load/
+  gradient-travel/
 tools/
   check-all.sh           runs every check in the repository
   sw-files.js            updates the list of files in sw.js

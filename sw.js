@@ -7,7 +7,7 @@
 "use strict";
 
 // BEGIN GENERATED (tools/sw-files.js)
-const VERSION = "mlgames-2382262823";
+const VERSION = "mlgames-0904790945";
 const FILES = [
   "./games.js",
   "./games/cache-miss/css/style.css",
@@ -30,6 +30,12 @@ const FILES = [
   "./games/cache-miss/js/lines/6-fleet.js",
   "./games/cache-miss/js/lines/7-data.js",
   "./games/cache-miss/js/lines/8-cloud.js",
+  "./games/gradient-travel/css/style.css",
+  "./games/gradient-travel/index.html",
+  "./games/gradient-travel/js/content/levels.js",
+  "./games/gradient-travel/js/content/manual.js",
+  "./games/gradient-travel/js/core.js",
+  "./games/gradient-travel/js/engine.js",
   "./games/latent-space/css/style.css",
   "./games/latent-space/index.html",
   "./games/latent-space/js/core.js",

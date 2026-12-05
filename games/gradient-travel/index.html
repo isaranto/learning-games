@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Gradient Travel</title>
+    <meta name="description" content="A puzzle game about training neural networks. Guide a traveller across a loss landscape by tuning the optimizer: learning rate, momentum, schedules, warmup, batch size, clipping, Adam, weight decay and early stopping." />
+    <meta name="theme-color" content="#0d1120" />
+    <link rel="manifest" href="../../manifest.webmanifest" />
+    <link rel="apple-touch-icon" href="../../shared/app/apple-touch-icon.png" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-title" content="ML Games" />
+    <link rel="stylesheet" href="../../shared/codex-tokens.css" />
+    <link rel="stylesheet" href="css/style.css" />
+    <link rel="icon" href="../../shared/brand/wikimedia.svg" type="image/svg+xml" />
+  </head>
+  <body>
+    <div id="app">
+      <main class="layout">
+        <section class="world">
+          <div class="map-wrap">
+            <canvas id="map" width="960" height="600" aria-label="The loss landscape and the traveller"></canvas>
+            <div id="toast" class="toast" hidden></div>
+          </div>
+          <canvas id="chart" width="960" height="210" aria-label="Training and validation loss over the run"></canvas>
+        </section>
+        <aside class="side">
+          <div id="panel" class="panel" aria-label="Optimizer knobs"></div>
+          <div id="card" class="card" hidden aria-live="polite"></div>
+        </aside>
+      </main>
+      <div id="screen" class="screen"></div>
+    </div>
+
+    <!-- The installable app: service worker and install button. -->
+    <script src="../../shared/pwa.js"></script>
+    <!-- Content, then the training core, then the engine. -->
+    <script src="js/content/manual.js"></script>
+    <script src="js/content/levels.js"></script>
+    <script src="../../shared/brand.js"></script>
+    <script src="js/core.js"></script>
+    <script src="js/engine.js"></script>
+  </body>
+</html>
