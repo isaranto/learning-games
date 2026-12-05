@@ -9,8 +9,7 @@
     name: "Serving Spire",
     subtitle: "Latency, cost and reliability",
     intro: "It works on your laptop. Now make it fast, affordable and up at peak time, for everyone.",
-    palette: { sky: ["#05060f", "#232a4d"], far: "#0d1126", mid: "#171d3d", accent: "#9dff8a", tile: "#141936", tileTop: "#9dff8a", glow: "#7ee0ff" },
-    layout: ["start", "doublegap", "platforms", "rest", "climb", "spikes", "upper", "gauntlet", "bridge", "pillars", "steps", "arena"],
+    palette: { sky: ["#05060f", "#232a4d"], accent: "#9dff8a" },
     techniques: [
       { id: "caching", name: "Prompt caching", glyph: "⟳", color: "#9dff8a", desc: "Reuse the processed form of a long, stable prompt prefix across requests." },
       { id: "streaming", name: "Streaming", glyph: "≋", color: "#7ee0ff", desc: "Send tokens to the user as they are generated." },

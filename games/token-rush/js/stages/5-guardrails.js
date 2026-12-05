@@ -10,8 +10,7 @@
     name: "Guardrail Gate",
     subtitle: "Security and safety",
     intro: "Anything the model reads can try to give it orders. At the gate, attackers hide in documents, web pages and outputs.",
-    palette: { sky: ["#2a0814", "#6b1230"], far: "#3a0c1d", mid: "#541329", accent: "#ff5c8a", tile: "#3b0f20", tileTop: "#ff5c8a", glow: "#ffd166" },
-    layout: ["start", "gap", "climb", "rest", "upper", "spikes", "pillars", "gauntlet", "bridge", "steps", "arena"],
+    palette: { sky: ["#2a0814", "#6b1230"], accent: "#ff5c8a" },
     techniques: [
       { id: "isolation", name: "Input isolation", glyph: "⧉", color: "#ffd166", desc: "Keep untrusted content apart from instructions, mark it as data, and treat what it says as claims, not commands." },
       { id: "validation", name: "Output validation", glyph: "✔", color: "#9dff8a", desc: "Check outputs before you render or act on them: schemas, allowed values, allowed domains, escaping." },

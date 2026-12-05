@@ -7,7 +7,7 @@
 "use strict";
 
 // BEGIN GENERATED (tools/sw-files.js)
-const VERSION = "mlgames-0e548415bb";
+const VERSION = "mlgames-2382262823";
 const FILES = [
   "./games.js",
   "./games/cache-miss/css/style.css",
@@ -63,7 +63,6 @@ const FILES = [
   "./games/token-rush/index.html",
   "./games/token-rush/js/audio.js",
   "./games/token-rush/js/engine.js",
-  "./games/token-rush/js/levels.js",
   "./games/token-rush/js/stages/1-prompt.js",
   "./games/token-rush/js/stages/2-retrieval.js",
   "./games/token-rush/js/stages/3-agents.js",

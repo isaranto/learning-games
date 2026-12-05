@@ -1,19 +1,20 @@
 # Token Rush
 
-A run-and-gun platformer about AI engineering, for one player or two in local co-op.
-Enemies are failure modes (Hallucination, Runaway Loop, Prompt Injector…). Your weapons
-are techniques (RAG, step limits, input isolation…). Only the technique that fixes a
-failure mode can beat it.
+An on-call triage game about AI engineering. Your AI product is live and the
+pager is going off. Each incident ticket shows a symptom, the way a user or an
+alert would report it, and an SLA timer. Work out which failure mode it is
+(Hallucination, Runaway Loop, Prompt Injection…) and deploy the technique that
+fixes it (RAG, step limits, input isolation…), before the error budget runs out.
 
 ## Play
 
 Open `index.html`. No server, build or dependencies. Progress stays in `localStorage`
 (`tokenrush.v1`, sound settings in `tokenrush.sound`).
 
-- Solo: ←/→ or A/D move, Space jump, F/J/X fire, ↓ use a terminal, 1–4 or Q/E switch technique, Esc pause.
-- Co-op: P1 uses A/D, W, F, S, 1–4. P2 uses the arrows, / or L, 7–0. Gamepads work for both.
+- Select a ticket by clicking it (or ↑/↓), then click a technique (or press 1–4).
+- Esc pauses, M toggles the music. Mouse, touch and keyboard all work.
 
-## Stages
+## Shifts
 
 1. Prompt Plains: prompting and structured output
 2. Retrieval Ruins: RAG, embeddings and search
@@ -22,17 +23,46 @@ Open `index.html`. No server, build or dependencies. Progress stays in `localSto
 5. Guardrail Gate: security and safety
 6. Serving Spire: latency, cost and reliability
 
-Each stage has 4 techniques and 4 failure modes, eval terminals with questions, and a
-boss with three production symptoms, each needing a different fix. The first time you
-meet a failure mode, a quiz asks which technique fixes it. The Codex records everything.
+A shift opens when the one before it is cleared.
+
+## How a shift plays
+
+- **Tickets** arrive in three waves, each faster with shorter SLAs. A ticket
+  shows only the symptom. Each shift has four techniques, and each one fixes
+  exactly one of its four failure modes.
+- **A right fix** closes the ticket. Points depend on the SLA left and the combo.
+  The incident log explains why the fix works.
+- **A wrong fix** burns a quarter of the ticket's SLA and 5% of the error
+  budget. After two wrong fixes the ticket shows a hint.
+- **A missed SLA** costs 14% of the error budget; the log says what the fix was.
+- **Stand-ups** after each wave ask one question about the shift's topic. A
+  right answer restores 15% of the error budget.
+- **The SEV-1** ends the shift: a pinned incident with three symptoms in a row,
+  each needing a different fix, while normal tickets keep arriving.
+- **Stars**: finish the shift; fix 80% of incidents on the first try; get 2 of
+  3 stand-ups right.
+- **The Runbook** records each failure mode once you have met it: symptom, fix,
+  explanation and source.
 
 ## Layout
 
 ```
-js/levels.js           level segments (text grids) and the level builder
-js/stages/N-name.js    one stage per file: techniques, enemies, terminals, boss, layout
-js/engine.js           physics, enemies, boss, rendering, HUD and menus
+js/stages/N-name.js    one shift per file: techniques, failure modes, stand-up questions, SEV-1
+js/engine.js           the shift (queue, timers, scoring), rendering and menus
 js/audio.js            Web Audio effects and music
-tools/validate-content.js  checks content, and that every level can be finished
-tools/smoke-test.js        plays every stage headlessly, plus co-op and game over
+tools/validate-content.js  checks the content
+tools/smoke-test.js        plays every shift headlessly with a stub DOM, plus game over and pause
 ```
+
+## Content schema
+
+Each file in `js/stages/` pushes one object to `window.TR_STAGES`:
+
+- `id`, `name`, `subtitle`, `intro`, `palette: { sky: [two colours], accent }`
+- `techniques`: 4 × `{ id, name, glyph, color, desc }`
+- `enemies` (failure modes): 4 × `{ id, name, symptom, counter, note, source? }`.
+  `counter` is a technique id; each technique counters exactly one failure mode,
+  and symptoms must differ, because a ticket shows only the symptom.
+- `terminals` (stand-up questions): at least 5 × `{ q, options: [4], answer, explain, source? }`
+- `boss`: `{ name, intro, outro, phases: 3 × { symptom, counter, taunt } }`, with a
+  different counter in each phase.

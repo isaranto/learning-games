@@ -30,7 +30,7 @@ works, without install or offline support.
 | Loss Landscape | `games/loss-landscape/` | 6 chapters, 149 challenges, incident bosses, and a Debug Dojo with a simulated shell. See its README. |
 | Cache Miss | `games/cache-miss/` | Wikimedia infrastructure as a metro map: 8 lines, 152 challenges, 8 real incidents as termini, and 7 bastion sessions with a simulated shell. See its README. |
 | Latent Space | `games/latent-space/` | A team word game for 4–8 players: two labs, two Prompters, one-word clues, 240 concepts from ML, LLMs, agents and MLOps, and a lightning-round quiz after each board. See its README. |
-| Token Rush | `games/token-rush/` | A run-and-gun platformer about AI engineering, solo or 2-player co-op: 6 stages, 24 failure modes to beat with the right technique, 36 eval questions, and bosses that show production symptoms. See its README. |
+| Token Rush | `games/token-rush/` | An on-call triage game about AI engineering: incident tickets show a symptom and an SLA, and you deploy the technique that fixes each one. 6 shifts, 24 failure modes, 36 stand-up questions, and a SEV-1 with three symptoms to end each shift. See its README. |
 | Peak Load | `games/peak-load/` | A co-op game about serving LLMs, for 1–2 operators with one action button: 6 shifts (batching, prefix caching, KV memory, load shedding, model routing, continuous batching and GPU failures), an endless Overload mode, debriefs and 18 review questions. See its README. |
 
 ## Layout
