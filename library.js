@@ -3,13 +3,7 @@
 (function () {
   "use strict";
 
-  const THEME_KEY = "mlgames.theme";
   const LAST_PLAYED_KEY = "mlgames.lastPlayed";
-  const THEMES = [
-    { id: "auto", icon: "◐", label: "Auto theme" },
-    { id: "light", icon: "☀", label: "Light theme" },
-    { id: "dark", icon: "☾", label: "Dark theme" },
-  ];
 
   const ICONS = window.LL_ICONS || { icon: () => "" };
   const PWA = window.LL_PWA || { canInstall: () => false, install() {}, onChange() {} };
@@ -17,7 +11,6 @@
   const games = window.LL_GAMES || [];
   const root = document.getElementById("library");
 
-  let themeId = storageGet(THEME_KEY) || "auto";
   let activeTag = "All";
   let query = "";
 
@@ -41,9 +34,9 @@
     return String(text).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
   }
 
+  // The library page is dark only. The shared tokens then use their dark values.
   function applyTheme() {
-    if (themeId === "auto") document.documentElement.removeAttribute("data-theme");
-    else document.documentElement.setAttribute("data-theme", themeId);
+    document.documentElement.setAttribute("data-theme", "dark");
   }
 
   function safeProgress(game) {
@@ -163,6 +156,15 @@
       </svg>`;
   }
 
+  function coverArt(game) {
+    if (game.image) return `<img src="${esc(game.image)}" alt="" loading="lazy" decoding="async" />`;
+    return COVERS[game.cover] || genericCover(game);
+  }
+
+  function windowBar(game) {
+    return `<div class="win-bar" aria-hidden="true"><i></i><i></i><i></i><span>${esc(game.id)}</span></div>`;
+  }
+
   function progressBlock(progress) {
     if (!progress) return `<div class="progress-empty">Not started yet</div>`;
     return `<div class="progress">
@@ -177,15 +179,15 @@
     const progress = safeProgress(game);
     return `
       <article class="game-card" style="--accent:${game.accent || "var(--color-progressive)"}">
-        <a class="card-cover" href="${esc(game.path)}" data-play="${esc(game.id)}" tabindex="-1" aria-hidden="true">${COVERS[game.cover] || genericCover(game)}</a>
+        <a class="card-cover" href="${esc(game.path)}" data-play="${esc(game.id)}" tabindex="-1" aria-hidden="true">${windowBar(game)}<div class="card-shot">${coverArt(game)}</div></a>
         <div class="card-body">
-          <h2><a href="${esc(game.path)}" data-play="${esc(game.id)}">${esc(game.title)}</a></h2>
+          <h3><a href="${esc(game.path)}" data-play="${esc(game.id)}">${esc(game.title)}</a></h3>
           <p class="card-tagline">${esc(game.tagline)}</p>
           <p class="card-description">${esc(game.description)}</p>
+          <div class="facts">${(game.facts || []).map(([value, label]) => `<span><b>${esc(value)}</b>${esc(label)}</span>`).join("")}</div>
           <ul class="tags">${game.tags.map((tag) => `<li>${esc(tag)}</li>`).join("")}</ul>
-          <div class="facts">${(game.facts || []).map(([value, label]) => `<span><b>${esc(value)}</b> ${esc(label)}</span>`).join("")}</div>
           ${progressBlock(progress)}
-          <a class="btn primary" href="${esc(game.path)}" data-play="${esc(game.id)}">${progress ? "Continue" : "Play"} <span aria-hidden="true">→</span></a>
+          <a class="btn play" href="${esc(game.path)}" data-play="${esc(game.id)}">${progress ? "Continue" : "Play"} <span aria-hidden="true">→</span></a>
         </div>
       </article>`;
   }
@@ -195,7 +197,7 @@
       <article class="game-card placeholder">
         <div class="placeholder-body">
           ${ICONS.icon("puzzle", "placeholder-icon")}
-          <h2>Your game here</h2>
+          <h3>Your game here</h3>
           <p>Add a folder under <code>games/</code> and one entry in <code>games.js</code>. The README explains how.</p>
         </div>
       </article>`;
@@ -209,14 +211,26 @@
     const progress = safeProgress(game);
     return `
       <section class="continue" style="--accent:${game.accent || "var(--color-progressive)"}" aria-label="Continue playing">
-        <div class="continue-cover">${COVERS[game.cover] || genericCover(game)}</div>
+        <a class="continue-cover" href="${esc(game.path)}" data-play="${esc(game.id)}" tabindex="-1" aria-hidden="true">${coverArt(game)}</a>
         <div class="continue-body">
           <span class="eyebrow">Continue playing</span>
           <h2>${esc(game.title)}</h2>
           ${progressBlock(progress)}
-          <a class="btn primary" href="${esc(game.path)}" data-play="${esc(game.id)}">Continue <span aria-hidden="true">→</span></a>
         </div>
+        <a class="btn play" href="${esc(game.path)}" data-play="${esc(game.id)}">Continue <span aria-hidden="true">→</span></a>
       </section>`;
+  }
+
+  // The hero shows the games as a fanned stack of screens.
+  function heroFan() {
+    const shown = games.slice(0, 5);
+    const mid = (shown.length - 1) / 2;
+    return shown
+      .map((game, i) => {
+        const d = i - mid;
+        return `<a class="fan-card" href="${esc(game.path)}" data-play="${esc(game.id)}" style="--d:${d};--z:${10 - Math.abs(Math.round(d * 2))};--accent:${game.accent || "var(--color-progressive)"}" aria-label="${esc(game.title)}">${coverArt(game)}<span class="fan-label">${esc(game.title)}</span></a>`;
+      })
+      .join("");
   }
 
   function render() {
@@ -226,48 +240,58 @@
       const text = `${game.title} ${game.tagline} ${game.description} ${game.tags.join(" ")}`.toLowerCase();
       return tagOk && (!query || text.includes(query.toLowerCase()));
     });
-    const theme = THEMES.find((t) => t.id === themeId) || THEMES[0];
     root.innerHTML = `
+      <div class="bg-glow" aria-hidden="true"></div>
       <header class="lib-header">
-        <div class="lib-brand">
-          ${BRAND.img("wikimedia", "lib-logo", "") || '<svg class="lib-logo" viewBox="0 0 32 32" aria-hidden="true"><path class="lib-logo-curve" d="M3 5 C 7 27, 12 27, 16 19 S 24 9, 29 26"/><circle class="lib-logo-dot" cx="11.6" cy="23.4" r="3.2"/></svg>'}
-          <span><small>Wikimedia Machine Learning</small>Inference Arcade</span>
-        </div>
+        <a class="lib-brand" href="./">
+          <img class="lib-logo" src="shared/app/icon.svg" alt="" />
+          <span>Inference Arcade</span>
+        </a>
         <div class="lib-actions">
-          ${PWA.canInstall() ? `<button class="btn primary" id="install" title="Install every game as one app, for offline play">⤓ Install<span class="wide-only"> app</span></button>` : ""}
-          <button class="btn ghost icon-only" id="theme" title="${theme.label} (click to change)" aria-label="${theme.label} (click to change)">${theme.icon}</button>
+          ${PWA.canInstall() ? `<button class="btn ghost" id="install" title="Install every game as one app, for offline play">⤓ Install<span class="wide-only"> app</span></button>` : ""}
+          <a class="btn ghost" href="#games">Games</a>
         </div>
       </header>
       <main class="lib-main">
         <section class="lib-hero">
-          <div class="lib-constellation" aria-hidden="true">${["wikipedia", ...BRAND.sisters].map((name, i) => `<span style="--i:${i}">${BRAND.img(name, "", "")}</span>`).join("")}</div>
-          <h1>Learn ML engineering by playing</h1>
-          <p>Games for ML engineers: theory, LLM serving, MLOps, and Wikimedia's Lift Wing platform. Everything runs in your browser. No account, no tracking.</p>
+          <div class="hero-text">
+            <p class="eyebrow"><span>&gt;_ ml engineering</span> · <b>by playing</b></p>
+            <h1>Inference<br /><em>Arcade</em></h1>
+            <p class="hero-lede">Browser games about ML theory, LLM serving, MLOps and AI engineering. Debug real incidents, run a GPU floor, and learn the concepts by using them.</p>
+            <ul class="pills"><li>no install</li><li>no account</li><li>no tracking</li><li>works offline</li></ul>
+            <div class="hero-cta">
+              <a class="btn primary" href="#games">Browse the games <span aria-hidden="true">↓</span></a>
+            </div>
+          </div>
+          <div class="hero-fan" aria-label="Games">${heroFan()}</div>
         </section>
         ${continueBanner()}
-        <section class="lib-controls" aria-label="Filter games">
+        <section class="lib-games" id="games">
+          <div class="section-head">
+            <h2>All games <span>${visible.length} of ${games.length}</span></h2>
+            <label class="search">${ICONS.icon("search")}<input id="search" type="search" placeholder="Search games" value="${esc(query)}" aria-label="Search games" /></label>
+          </div>
           <div class="chips" role="group" aria-label="Topics">${allTags
             .map((tag) => `<button class="chip-filter ${tag === activeTag ? "on" : ""}" data-tag="${esc(tag)}" aria-pressed="${tag === activeTag}">${esc(tag)}</button>`)
             .join("")}</div>
-          <label class="search">${ICONS.icon("search")}<input id="search" type="search" placeholder="Search games" value="${esc(query)}" aria-label="Search games" /></label>
+          <div class="game-grid">
+            ${visible.map(gameCard).join("") || `<p class="empty">No game matches. Clear the filter or the search.</p>`}
+            ${activeTag === "All" && !query ? comingSoonCard() : ""}
+          </div>
         </section>
-        <h2 class="lib-section-title">All games <span>${visible.length} of ${games.length}</span></h2>
-        <section class="game-grid">
-          ${visible.map(gameCard).join("") || `<p class="empty">No game matches. Clear the filter or the search.</p>`}
-          ${activeTag === "All" && !query ? comingSoonCard() : ""}
+        <section class="lib-about">
+          <p class="eyebrow">Built around real engineering</p>
+          <p>Most of the games cover ML and AI engineering in general. Some go deeper into one real stack: Wikimedia's. <b>Loss Landscape</b> ends in Lift Wing, the platform that serves the models behind Wikipedia, and <b>Cache Miss</b> follows a Wikipedia request through the infrastructure that serves it. Their challenges draw on public Wikitech pages and real incident reports, and each one links to its source.</p>
         </section>
       </main>
-      <footer class="lib-footer">Progress stays in this browser. Nothing is sent anywhere. Content uses public Wikimedia documentation and links to its sources.<br>Wikipedia, Wikimedia and the project logos are trademarks of the Wikimedia Foundation. This is not an official Wikimedia product.<br>Code: <a href="LICENSE">GPL-3.0-or-later</a> · Content: <a href="LICENSE-CONTENT">CC BY-SA 4.0</a></footer>`;
+      <footer class="lib-footer">
+        <p>Progress stays in this browser. Nothing is sent anywhere.</p>
+        <p>Wikipedia and Wikimedia are trademarks of the Wikimedia Foundation. This is an independent project, not an official Wikimedia product.</p>
+        <p>Code: <a href="LICENSE">GPL-3.0-or-later</a> · Content: <a href="LICENSE-CONTENT">CC BY-SA 4.0</a> · Fonts: Bricolage Grotesque and JetBrains Mono (<a href="shared/fonts/OFL-bricolage-grotesque.txt">OFL</a>)</p>
+      </footer>`;
 
     const install = root.querySelector("#install");
     if (install) install.onclick = () => PWA.install();
-    root.querySelector("#theme").onclick = () => {
-      const index = THEMES.findIndex((t) => t.id === themeId);
-      themeId = THEMES[(index + 1) % THEMES.length].id;
-      storageSet(THEME_KEY, themeId);
-      applyTheme();
-      render();
-    };
     root.querySelectorAll("[data-tag]").forEach((el) => {
       el.onclick = () => {
         activeTag = el.dataset.tag;

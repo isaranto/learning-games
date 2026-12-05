@@ -7,9 +7,10 @@
 "use strict";
 
 // BEGIN GENERATED (tools/sw-files.js)
-const VERSION = "mlgames-2382262823";
+const VERSION = "mlgames-4424df20d2";
 const FILES = [
   "./games.js",
+  "./games/cache-miss/cover.webp",
   "./games/cache-miss/css/style.css",
   "./games/cache-miss/index.html",
   "./games/cache-miss/js/bastion/1-sick-frontend.js",
@@ -30,12 +31,14 @@ const FILES = [
   "./games/cache-miss/js/lines/6-fleet.js",
   "./games/cache-miss/js/lines/7-data.js",
   "./games/cache-miss/js/lines/8-cloud.js",
+  "./games/latent-space/cover.webp",
   "./games/latent-space/css/style.css",
   "./games/latent-space/index.html",
   "./games/latent-space/js/core.js",
   "./games/latent-space/js/engine.js",
   "./games/latent-space/js/fx.js",
   "./games/latent-space/js/words.js",
+  "./games/loss-landscape/cover.webp",
   "./games/loss-landscape/css/immersive.css",
   "./games/loss-landscape/css/style.css",
   "./games/loss-landscape/index.html",
@@ -53,12 +56,14 @@ const FILES = [
   "./games/loss-landscape/js/dojo/06-rag-embeddings.js",
   "./games/loss-landscape/js/fx.js",
   "./games/loss-landscape/js/game.js",
+  "./games/peak-load/cover.webp",
   "./games/peak-load/css/style.css",
   "./games/peak-load/index.html",
   "./games/peak-load/js/content/manual.js",
   "./games/peak-load/js/content/shifts.js",
   "./games/peak-load/js/engine.js",
   "./games/peak-load/js/sim.js",
+  "./games/token-rush/cover.webp",
   "./games/token-rush/css/style.css",
   "./games/token-rush/index.html",
   "./games/token-rush/js/audio.js",
@@ -97,6 +102,10 @@ const FILES = [
   "./shared/brand/wikivoyage.svg",
   "./shared/brand/wiktionary.svg",
   "./shared/codex-tokens.css",
+  "./shared/fonts/OFL-bricolage-grotesque.txt",
+  "./shared/fonts/OFL-jetbrains-mono.txt",
+  "./shared/fonts/bricolage-grotesque.woff2",
+  "./shared/fonts/jetbrains-mono.woff2",
   "./shared/icons.js",
   "./shared/pwa.js",
 ];

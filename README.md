@@ -186,6 +186,7 @@ games.js                 the list of games on the library page
 shared/
   codex-tokens.css       Codex design tokens (colors, fonts, light and dark mode)
   icons.js               original line icons
+  fonts/                 Bricolage Grotesque and JetBrains Mono (SIL OFL, licenses next to the files)
   pwa.js                 registers sw.js and powers the "Install app" buttons
   app/                   app icons (icon.svg is the source of the PNGs)
   brand.js               helper for the Wikimedia logos in brand/
@@ -221,10 +222,11 @@ docs/readme/             images for this README
 3. Use a unique `localStorage` key prefix, for example `<id>.`. All games on
    one host share one origin, so they share one `localStorage`.
 4. Add an entry to `games.js`: title, path, tagline, description, tags,
-   facts, and a `progress()` function that reads the game's saved state and
+   facts, an `image` for the library card (a 16:10 screenshot, for example
+   `games/<id>/cover.webp` at 960×600), and a `progress()` function that reads the game's saved state and
    returns `null` (not started) or `{ percent, stats }`.
-5. Optionally add a cover drawing to `COVERS` in `library.js`, and a shortcut
-   to `shortcuts` in `manifest.webmanifest`.
+5. Optionally add a shortcut to `shortcuts` in `manifest.webmanifest`.
+   A game with no `image` gets a drawn cover from `COVERS` in `library.js`.
 6. Run `node tools/sw-files.js` so the app stores the new files for offline
    play. `tools/check-all.sh` fails until you do.
 7. Run `sh tools/check-all.sh`.
@@ -251,6 +253,9 @@ own `tools/validate-content.js` and `tools/smoke-test.js` when they exist.
 |---|---|
 | **Code**: engines, library page, tools, styles, icons | [GPL-3.0-or-later](LICENSE) (the Wikimedia ML team's `inference-services` repository also uses the GPL v3) |
 | **Game content**: questions, answers, explanations, story text, and Debug Dojo scenarios in `games/*/js/content/` and `games/*/js/dojo/` | [CC BY-SA 4.0](LICENSE-CONTENT) |
+
+The fonts in `shared/fonts/` are under the SIL Open Font License 1.1 (see the
+OFL files next to them).
 
 Some content draws on public Wikitech, Meta-Wiki and mediawiki.org pages,
 which are under CC BY-SA licenses. Each challenge links to its source.

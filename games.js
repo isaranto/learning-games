@@ -17,6 +17,7 @@
       id: "loss-landscape",
       title: "Loss Landscape",
       path: "games/loss-landscape/index.html",
+      image: "games/loss-landscape/cover.webp",
       tagline: "From attention math to your first Lift Wing incident.",
       description:
         "Six chapters on an RPG map. Bet on your confidence, fight incident bosses, and debug broken services in a simulated shell.",
@@ -53,6 +54,7 @@
       id: "cache-miss",
       title: "Cache Miss",
       path: "games/cache-miss/index.html",
+      image: "games/cache-miss/cover.webp",
       tagline: "Ride a Wikipedia request from DNS to the database.",
       description:
         "Eight metro lines through Wikimedia infrastructure: the CDN, MediaWiki, databases, Kubernetes, observability, the fleet, data and the cloud. Each line ends at a real incident. Fix broken services from a simulated bastion.",
@@ -88,6 +90,7 @@
       id: "latent-space",
       title: "Latent Space",
       path: "games/latent-space/index.html",
+      image: "games/latent-space/cover.webp",
       tagline: "A team word game of hidden AI concepts, for 4–8 players.",
       description:
         "Two rival labs, two Prompters, one-word clues. Find your concepts among 25 terms from ML, LLMs, agents and MLOps, and never wake the Rogue AI. Lightning-round quizzes after every board.",
@@ -122,6 +125,7 @@
       id: "token-rush",
       title: "Token Rush",
       path: "games/token-rush/index.html",
+      image: "games/token-rush/cover.webp",
       tagline: "An on-call shift for an AI product. Diagnose, fix, keep the budget.",
       description:
         "Incident tickets arrive with a symptom and an SLA. Work out the failure mode, such as a hallucination, a runaway agent or a prompt injection, and deploy the technique that fixes it. Six shifts: prompting, RAG, agents, evals, security and serving.",
@@ -157,6 +161,7 @@
       id: "peak-load",
       title: "Peak Load",
       path: "games/peak-load/index.html",
+      image: "games/peak-load/cover.webp",
       tagline: "Run the LLM serving floor for a week. Solo or co-op.",
       description:
         "Carry requests to GPUs and launch batches with one button. Six shifts add one serving concept each: batching, prefix caching, KV memory, load shedding, model routing, continuous batching and GPU failures. Then survive Overload.",
