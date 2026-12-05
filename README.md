@@ -1,8 +1,8 @@
 # ML Learning Games
 
 Browser games for ML engineers and Wikimedia engineers: ML theory, LLM
-serving, MLOps, Wikimedia's Lift Wing platform, and Wikimedia's production
-infrastructure.
+serving, MLOps, AI engineering, Wikimedia's Lift Wing platform, and
+Wikimedia's production infrastructure.
 
 Open `index.html` to see the game library. Each game also works on its own:
 open `games/<id>/index.html`. You need no server, no build step and no
@@ -30,6 +30,7 @@ works, without install or offline support.
 | Loss Landscape | `games/loss-landscape/` | 6 chapters, 149 challenges, incident bosses, and a Debug Dojo with a simulated shell. See its README. |
 | Cache Miss | `games/cache-miss/` | Wikimedia infrastructure as a metro map: 8 lines, 152 challenges, 8 real incidents as termini, and 7 bastion sessions with a simulated shell. See its README. |
 | Latent Space | `games/latent-space/` | A team word game for 4–8 players: two labs, two Prompters, one-word clues, 240 concepts from ML, LLMs, agents and MLOps, and a lightning-round quiz after each board. See its README. |
+| Token Rush | `games/token-rush/` | A run-and-gun platformer about AI engineering, solo or 2-player co-op: 6 stages, 24 failure modes to beat with the right technique, 36 eval questions, and bosses that show production symptoms. See its README. |
 
 ## Layout
 
@@ -50,6 +51,7 @@ games/
   loss-landscape/        one folder per game, self-contained
   cache-miss/
   latent-space/
+  token-rush/
 tools/
   check-all.sh           runs every check in the repository
   sw-files.js            updates the list of files in sw.js
