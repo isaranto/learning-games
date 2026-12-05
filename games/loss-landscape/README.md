@@ -15,7 +15,7 @@ anywhere. The only external links are the "source" links in the explanations.
 
 | # | Chapter | Tiers |
 |---|---|---|
-| 1 | Before the Pager | 2–4 |
+| 1 | Before the Incident | 2–4 |
 | 2 | Scaling an LLM | 2–4 |
 | 3 | Measure What Matters | 3–5 |
 | 4 | Data in Motion | 3–5 |
@@ -39,7 +39,7 @@ one before it.
   - `estimate`: Fermi estimate, scored on a log scale with a tolerance factor
   - `bug`: click the buggy line in a code or config snippet
   - `order`: put the steps of a process in order
-  - `incident`: a branching on-call scenario with an error-budget health bar
+  - `incident`: a branching incident scenario with an error-budget health bar
 - **Scoring**: base XP = 10 × difficulty. Correct streaks give a combo
   multiplier of up to ×1.5. A level gives 1–3 stars, and you need 50% to pass.
   Your total XP is the sum of your best run per level, so replays cannot farm
@@ -52,6 +52,8 @@ one before it.
 index.html               page shell; loads the content packs, then the engine
 css/style.css            game styles (Codex tokens are in ../../shared/codex-tokens.css)
 js/game.js               engine: state, scoring, map, challenge renderers
+js/fx.js                 ambient background, particle bursts, sounds
+css/immersive.css        the immersive visual layer, loaded after style.css
 ../../shared/icons.js    original line icons, shared by all games
 js/content/chapterN.js   one content pack per chapter
 js/dojo/NN-name.js       one Debug Dojo scenario per file
@@ -61,7 +63,14 @@ tools/smoke-test.js        plays every level with a stub DOM; needs only Node.js
 
 The visual style follows [Codex](https://doc.wikimedia.org/codex/), the
 Wikimedia design system. The token values are copied into `shared/codex-tokens.css`, so
-the game needs no package. It uses no Wikimedia logos, which are trademarks.
+the game needs no package. It shows the Wikimedia logos from
+`../../shared/brand/`; they are trademarks of the Wikimedia Foundation.
+
+`css/immersive.css` and `js/fx.js` add the immersive layer: an animated
+knowledge-graph background whose tint follows the current region, the title
+hero, map landmarks, story dialogs, particle bursts and synthesized sounds
+(Web Audio, no files; the speaker button in the header mutes them). All
+motion stops under `prefers-reduced-motion`.
 
 Content packs are plain JS files (not JSON), so the game works from `file://`
 URLs, where browsers block `fetch`.

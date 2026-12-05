@@ -10,7 +10,7 @@
     id: "ch5",
     title: "Chapter 5 — Production Hardening",
     intro: [
-      { who: "Ada", text: "You can carry the pager. Now we make sure that it rings less often." },
+      { who: "Ada", text: "You can handle an incident. Now we make sure that there are fewer of them." },
       { who: "Ada", text: "This chapter is about the parts that keep a model up: queues, metrics, resource limits and error budgets." },
       { who: "Ada", text: "Clear the four regions. Then you face a storm that I have seen too many times." },
     ],
@@ -393,7 +393,7 @@
           {
             type: "order",
             difficulty: 4,
-            prompt: "You are paged at night. Put the steps of the WMF incident response runbook in order.",
+            prompt: "An alert fires. Put the steps of the WMF incident response runbook in order.",
             steps: [
               "Say in `#wikimedia-operations` that you got the page and that you are looking at it.",
               "Acknowledge the alert in Alertmanager and the page in Splunk On-Call.",
@@ -428,7 +428,7 @@
             start: "alert",
             steps: {
               alert: {
-                text: "07:41. Alertmanager pages you. The errors come and go in waves.",
+                text: "11:41. Alertmanager fires an alert. The errors come and go in waves.",
                 terminal: [
                   "[FIRING] LiftWingServiceErrorRate",
                   "  cluster:   ml-serve-eqiad",

@@ -17,7 +17,7 @@
       id: "loss-landscape",
       title: "Loss Landscape",
       path: "games/loss-landscape/index.html",
-      tagline: "From attention math to a 3 AM Lift Wing page.",
+      tagline: "From attention math to your first Lift Wing incident.",
       description:
         "Six chapters on an RPG map. Bet on your confidence, fight incident bosses, and debug broken services in a simulated shell.",
       tags: ["ML theory", "LLM serving", "MLOps", "Lift Wing", "Incidents", "Terminal"],

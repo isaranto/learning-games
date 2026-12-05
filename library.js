@@ -12,6 +12,7 @@
   ];
 
   const ICONS = window.LL_ICONS || { icon: () => "" };
+  const BRAND = window.LL_BRAND || { img: () => "", url: () => "", sisters: [], label: () => "" };
   const games = window.LL_GAMES || [];
   const root = document.getElementById("library");
 
@@ -64,7 +65,8 @@
         <path class="cover-trail" d="M30,32 L58,46 L82,76 L104,100 L126,110"/>
         <circle class="cover-step" cx="30" cy="32" r="4"/><circle class="cover-step" cx="58" cy="46" r="4"/>
         <circle class="cover-step" cx="82" cy="76" r="4"/><circle class="cover-step" cx="104" cy="100" r="4"/>
-        <circle class="cover-here" cx="128" cy="110" r="7"/>
+        <circle class="cover-halo" cx="128" cy="96" r="30"/>
+        ${BRAND.url("wikipedia") ? `<image href="${BRAND.url("wikipedia")}" x="110" y="78" width="36" height="36"/>` : '<circle class="cover-here" cx="128" cy="110" r="7"/>'}
         <circle class="cover-node theory" cx="200" cy="118" r="7"/><circle class="cover-node data" cx="232" cy="134" r="7"/>
         <circle class="cover-node infra" cx="266" cy="118" r="7"/><circle class="cover-node liftwing" cx="296" cy="136" r="7"/>
         <g class="cover-terminal" transform="translate(196,14)">
@@ -149,13 +151,14 @@
     root.innerHTML = `
       <header class="lib-header">
         <div class="lib-brand">
-          <svg class="lib-logo" viewBox="0 0 32 32" aria-hidden="true"><path class="lib-logo-curve" d="M3 5 C 7 27, 12 27, 16 19 S 24 9, 29 26"/><circle class="lib-logo-dot" cx="11.6" cy="23.4" r="3.2"/></svg>
-          <span>ML Learning Games</span>
+          ${BRAND.img("wikimedia", "lib-logo", "") || '<svg class="lib-logo" viewBox="0 0 32 32" aria-hidden="true"><path class="lib-logo-curve" d="M3 5 C 7 27, 12 27, 16 19 S 24 9, 29 26"/><circle class="lib-logo-dot" cx="11.6" cy="23.4" r="3.2"/></svg>'}
+          <span><small>Wikimedia Machine Learning</small>ML Learning Games</span>
         </div>
         <button class="btn ghost icon-only" id="theme" title="${theme.label} (click to change)" aria-label="${theme.label} (click to change)">${theme.icon}</button>
       </header>
       <main class="lib-main">
         <section class="lib-hero">
+          <div class="lib-constellation" aria-hidden="true">${["wikipedia", ...BRAND.sisters].map((name, i) => `<span style="--i:${i}">${BRAND.img(name, "", "")}</span>`).join("")}</div>
           <h1>Learn ML engineering by playing</h1>
           <p>Games for ML engineers: theory, LLM serving, MLOps, and Wikimedia's Lift Wing platform. Everything runs in your browser. No account, no tracking.</p>
         </section>
@@ -172,7 +175,7 @@
           ${activeTag === "All" && !query ? comingSoonCard() : ""}
         </section>
       </main>
-      <footer class="lib-footer">Progress stays in this browser. Nothing is sent anywhere. Content uses public Wikimedia documentation and links to its sources.<br>Code: <a href="LICENSE">GPL-3.0-or-later</a> · Content: <a href="LICENSE-CONTENT">CC BY-SA 4.0</a></footer>`;
+      <footer class="lib-footer">Progress stays in this browser. Nothing is sent anywhere. Content uses public Wikimedia documentation and links to its sources.<br>Wikipedia, Wikimedia and the project logos are trademarks of the Wikimedia Foundation. This is not an official Wikimedia product.<br>Code: <a href="LICENSE">GPL-3.0-or-later</a> · Content: <a href="LICENSE-CONTENT">CC BY-SA 4.0</a></footer>`;
 
     root.querySelector("#theme").onclick = () => {
       const index = THEMES.findIndex((t) => t.id === themeId);

@@ -24,6 +24,8 @@ games.js                 the list of games on the library page
 shared/
   codex-tokens.css       Codex design tokens (colors, fonts, light and dark mode)
   icons.js               original line icons
+  brand.js               helper for the Wikimedia logos in brand/
+  brand/                 Wikimedia logos from Commons (trademarks; see its README)
 games/
   loss-landscape/        one folder per game, self-contained
 tools/
@@ -70,4 +72,7 @@ own `tools/validate-content.js` and `tools/smoke-test.js` when they exist.
   links to its source.
 
 The Wikimedia names and logos are trademarks of the Wikimedia Foundation.
-This project does not use the logos.
+The games show the official logos from Wikimedia Commons. They are in
+`shared/brand/`, which lists the source of each file. The logos are not
+covered by the GPL or CC BY-SA licenses above. This is not an official
+Wikimedia Foundation product.
