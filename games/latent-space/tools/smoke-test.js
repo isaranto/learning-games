@@ -339,5 +339,17 @@ assert.ok(saved.started);
 assert.ok(Object.keys(saved.learned).length >= 50);
 assert.ok(saved.stats.rounds >= 4);
 
+// The service worker caches every file the page loads, and only files that exist.
+{
+  const sw = fs.readFileSync(path.join(root, "sw.js"), "utf8");
+  const files = JSON.parse(sw.match(/const FILES = (\[[\s\S]*?\]);/)[1].replace(/,\s*\]/, "]"));
+  for (const f of files) if (f !== "./") assert.ok(fs.existsSync(path.join(root, f)), `sw.js caches a missing file: ${f}`);
+  const used = [...html.matchAll(/(?:src|href)="([^"#:]+)"/g)].map((m) => `./${m[1]}`.replace("./../", "../"));
+  for (const f of used) assert.ok(files.includes(f), `sw.js does not cache ${f}`);
+  const manifest = JSON.parse(fs.readFileSync(path.join(root, "manifest.webmanifest"), "utf8"));
+  for (const icon of manifest.icons) assert.ok(files.includes(`./${icon.src}`), `sw.js does not cache ${icon.src}`);
+  assert.ok(manifest.icons.some((i) => i.sizes === "512x512" && i.purpose === "maskable"), "a maskable 512 icon");
+}
+
 console.log(`Played ${saved.stats.rounds} rounds, ${saved.stats.cards} reveals, ${Object.keys(saved.learned).length} concepts discovered, ${Object.keys(saved.mastered).length} mastered.`);
 console.log("OK");
