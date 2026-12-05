@@ -49,5 +49,40 @@
         };
       },
     },
+    {
+      id: "cache-miss",
+      title: "Cache Miss",
+      path: "games/cache-miss/index.html",
+      tagline: "Ride a Wikipedia request from DNS to the database.",
+      description:
+        "Eight metro lines through Wikimedia infrastructure: the CDN, MediaWiki, databases, Kubernetes, observability, the fleet, data and the cloud. Each line ends at a real incident. Fix broken services from a simulated bastion.",
+      tags: ["Wikimedia SRE", "CDN", "MediaWiki", "Kubernetes", "Incidents", "Terminal"],
+      cover: "cache-miss",
+      accent: "#c8312b",
+      facts: [
+        ["8", "lines"],
+        ["152", "challenges"],
+        ["7", "bastion sessions"],
+      ],
+      // Read the game's own saved state. Return null when the player has not started.
+      progress() {
+        const saved = readJson("cachemiss.v1");
+        if (!saved || !saved.started) return null;
+        const records = [...Object.values(saved.stations || {}), ...Object.values(saved.dojo || {})];
+        const lights = records.reduce((sum, r) => sum + (r.tier || 0), 0);
+        // 32 stations and 7 bastion sessions, 3 lights each.
+        const maxLights = (32 + 7) * 3;
+        const requests = records.reduce((sum, r) => sum + (r.best || 0), 0);
+        const lines = Object.entries(saved.stations || {}).filter(([id, r]) => /-boss$/.test(id) && r.tier >= 1).length;
+        return {
+          percent: Math.round((lights / maxLights) * 100),
+          stats: [
+            [requests.toLocaleString("en-US"), "requests"],
+            [`${lights}/${maxLights}`, "lights"],
+            [`${lines}/8`, "lines"],
+          ],
+        };
+      },
+    },
   ];
 })();

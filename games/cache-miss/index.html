@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Cache Miss</title>
+    <meta name="description" content="A learning game about Wikimedia infrastructure: ride a request from DNS to the database, and rebuild real incidents." />
+    <link rel="stylesheet" href="../../shared/codex-tokens.css" />
+    <link rel="stylesheet" href="css/style.css" />
+    <link rel="icon" href="../../shared/brand/wikimedia.svg" type="image/svg+xml" />
+  </head>
+  <body>
+    <div id="app"></div>
+    <div id="overlay" class="overlay"></div>
+    <div id="toasts" class="toasts" aria-live="polite"></div>
+
+    <!-- Metro lines, in order. Load them before the engine. -->
+    <script src="js/lines/1-edge.js"></script>
+    <script src="js/lines/2-mediawiki.js"></script>
+    <script src="js/lines/3-storage.js"></script>
+    <script src="js/lines/4-kubernetes.js"></script>
+    <script src="js/lines/5-observability.js"></script>
+    <script src="js/lines/6-fleet.js"></script>
+    <script src="js/lines/7-data.js"></script>
+    <script src="js/lines/8-cloud.js"></script>
+    <!-- Bastion sessions. -->
+    <script src="js/bastion/1-sick-frontend.js"></script>
+    <script src="js/bastion/2-job-storm.js"></script>
+    <script src="js/bastion/3-lagging-replica.js"></script>
+    <script src="js/bastion/4-calico.js"></script>
+    <script src="js/bastion/5-plugin-twice.js"></script>
+    <script src="js/bastion/6-silent-stream.js"></script>
+    <script src="js/bastion/7-toolforge-job.js"></script>
+    <!-- Further reading and the glossary. -->
+    <script src="js/guide.js"></script>
+    <script src="../../shared/icons.js"></script>
+    <script src="../../shared/brand.js"></script>
+    <script src="js/fx.js"></script>
+    <script src="js/engine.js"></script>
+  </body>
+</html>

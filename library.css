@@ -117,6 +117,14 @@ code { background: var(--background-color-neutral-subtle); border: 1px solid var
 .cover-terminal rect { fill: #101418; }
 .cover-terminal text { fill: #8fd1b5; font: 9px var(--font-mono); }
 .cover-terminal text.bad { fill: #fd7865; }
+.cm-paper { fill: color-mix(in srgb, #f4efe3 70%, var(--background-color-base)); }
+.cm-track { fill: none; stroke: var(--c); stroke-width: 6; stroke-linejoin: round; stroke-linecap: round; }
+.cm-core { fill: var(--color-base); }
+.cm-stop { fill: var(--background-color-base); stroke: var(--color-base); stroke-width: 2.5; }
+.cm-term { fill: var(--background-color-base); stroke: #2f8a3e; stroke-width: 3; }
+.cm-train { fill: var(--color-base); stroke: #ffcc33; stroke-width: 2; }
+.cm-board rect { fill: #111214; }
+.cm-board text { fill: #ffcc33; font: 9px var(--font-mono); }
 .cover-letter { fill: var(--color-placeholder); font: 72px var(--font-serif); text-anchor: middle; }
 
 .lib-footer { text-align: center; color: var(--color-subtle); font-size: .8125em; padding: 24px 16px 40px; border-top: 1px solid var(--border-color-muted); }

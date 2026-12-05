@@ -1,6 +1,8 @@
 # Wikitech game: content outline
 
-Status: draft for review. The game name and the format are not decided yet.
+Status: implemented as **Cache Miss** (`games/cache-miss/`), a metro-map game
+with a new engine. Each theme is a line with three stations and an incident
+terminus.
 
 The second game in this repository teaches how Wikimedia production works.
 Its content comes from a local Wikitech dump (`data/`, not in git).

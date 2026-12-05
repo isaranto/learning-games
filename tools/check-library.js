@@ -39,5 +39,12 @@ vm.runInContext(fs.readFileSync(path.join(root, "library.js"), "utf8"), context,
 const progress = games[0].progress();
 if (!progress || progress.percent !== 7) throw new Error(`unexpected progress: ${JSON.stringify(progress)}`);
 if (!libraryRoot.innerHTML.includes("Continue playing")) throw new Error("the continue banner did not render");
+// The second game reads its own key.
+const cacheMiss = games.find((g) => g.id === "cache-miss");
+if (cacheMiss) {
+  storage["cachemiss.v1"] = JSON.stringify({ version: 1, started: true, stations: { "edge-dns": { tier: 3, best: 9000 }, "edge-boss": { tier: 2, best: 13000 } }, dojo: {} });
+  const p = cacheMiss.progress();
+  if (!p || p.percent !== 4 || p.stats[2][0] !== "1/8") throw new Error(`unexpected Cache Miss progress: ${JSON.stringify(p)}`);
+}
 console.log(`Library: ${games.length} game(s), progress example ${progress.percent}% (${progress.stats.map((s) => s.join(" ")).join(", ")})`);
 console.log("OK");

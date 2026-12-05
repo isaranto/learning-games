@@ -75,6 +75,26 @@
           <text x="8" y="33" class="bad">CrashLoopBackOff</text>
         </g>
       </svg>`,
+    "cache-miss": `
+      <svg class="cover-art cm-cover" viewBox="0 0 320 180" aria-hidden="true">
+        <rect width="320" height="180" class="cm-paper"/>
+        <path class="cm-track" style="--c:#c8312b" d="M160,40 L60,40 L40,60 L10,60"/>
+        <path class="cm-track" style="--c:#3366cc" d="M160,72 L70,72 L50,92 L10,92"/>
+        <path class="cm-track" style="--c:#b86e00" d="M160,104 L80,104 L60,124 L10,124"/>
+        <path class="cm-track" style="--c:#6b4ba1" d="M160,136 L90,136 L70,156 L10,156"/>
+        <path class="cm-track" style="--c:#00876f" d="M160,40 L260,40 L280,60 L310,60"/>
+        <path class="cm-track" style="--c:#a0522d" d="M160,72 L250,72 L270,92 L310,92"/>
+        <path class="cm-track" style="--c:#c2417a" d="M160,104 L240,104 L260,124 L310,124"/>
+        <path class="cm-track" style="--c:#2f8a3e" d="M160,136 L230,136 L250,156 L310,156"/>
+        <rect x="146" y="26" width="28" height="124" rx="14" class="cm-core"/>
+        ${BRAND.url("wikimedia") ? `<image href="${BRAND.url("wikimedia")}" x="150" y="76" width="20" height="20"/>` : ""}
+        <circle class="cm-stop" cx="60" cy="40" r="5"/><circle class="cm-stop" cx="50" cy="92" r="5"/>
+        <circle class="cm-stop" cx="260" cy="40" r="5"/><circle class="cm-stop" cx="270" cy="92" r="5"/>
+        <rect class="cm-term" x="300" y="150" width="14" height="14" rx="3"/>
+        <g transform="translate(90,22)"><rect x="-14" y="-12" width="28" height="18" rx="6" class="cm-train"/>
+          ${BRAND.url("wikipedia") ? `<image href="${BRAND.url("wikipedia")}" x="-7" y="-10" width="14" height="14"/>` : ""}</g>
+        <g class="cm-board" transform="translate(196,4)"><rect width="118" height="18" rx="3"/><text x="6" y="13">EDGE → CORE  12:04</text></g>
+      </svg>`,
   };
 
   function genericCover(game) {

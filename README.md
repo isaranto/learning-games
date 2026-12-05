@@ -1,7 +1,8 @@
 # ML Learning Games
 
-Browser games for ML engineers: ML theory, LLM serving, MLOps, and
-Wikimedia's Lift Wing platform.
+Browser games for ML engineers and Wikimedia engineers: ML theory, LLM
+serving, MLOps, Wikimedia's Lift Wing platform, and Wikimedia's production
+infrastructure.
 
 Open `index.html` to see the game library. Each game also works on its own:
 open `games/<id>/index.html`. You need no server, no build step and no
@@ -14,6 +15,7 @@ Progress stays in the browser's `localStorage`. Nothing is sent anywhere.
 | Game | Folder | What it covers |
 |---|---|---|
 | Loss Landscape | `games/loss-landscape/` | 6 chapters, 149 challenges, incident bosses, and a Debug Dojo with a simulated shell. See its README. |
+| Cache Miss | `games/cache-miss/` | Wikimedia infrastructure as a metro map: 8 lines, 152 challenges, 8 real incidents as termini, and 7 bastion sessions with a simulated shell. See its README. |
 
 ## Layout
 
@@ -28,9 +30,11 @@ shared/
   brand/                 Wikimedia logos from Commons (trademarks; see its README)
 games/
   loss-landscape/        one folder per game, self-contained
+  cache-miss/
 tools/
   check-all.sh           runs every check in the repository
   check-library.js       renders the library page with a stub DOM
+  wikitech/build-db.py   builds data/wikitech.sqlite from a Wikitech dump (local only)
 ```
 
 ## Add a game
