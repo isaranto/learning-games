@@ -1,0 +1,24 @@
+{
+  "name": "ML Learning Games",
+  "short_name": "ML Games",
+  "description": "Learning games for ML engineers and Wikimedia engineers: ML theory, LLM serving, MLOps, Wikimedia infrastructure, and a team word game about AI concepts.",
+  "id": "./",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#101418",
+  "theme_color": "#101418",
+  "categories": ["games", "education"],
+  "icons": [
+    { "src": "shared/app/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "shared/app/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "shared/app/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" },
+    { "src": "shared/app/icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" }
+  ],
+  "shortcuts": [
+    { "name": "Loss Landscape", "url": "games/loss-landscape/index.html", "icons": [{ "src": "shared/app/icon-192.png", "sizes": "192x192" }] },
+    { "name": "Cache Miss", "url": "games/cache-miss/index.html", "icons": [{ "src": "shared/app/icon-192.png", "sizes": "192x192" }] },
+    { "name": "Latent Space", "url": "games/latent-space/index.html", "icons": [{ "src": "shared/app/icon-192.png", "sizes": "192x192" }] }
+  ]
+}

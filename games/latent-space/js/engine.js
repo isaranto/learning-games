@@ -32,7 +32,7 @@
   let setupDraft = null;
   let codex = { pack: "all", query: "", study: false };
   let pv = { input: "", code: null, round: 1, mode: "mark", team: null };
-  let installPrompt = null; // The browser's install event (Android Chrome), kept until the player taps Install.
+  const PWA = window.LL_PWA || { canInstall: () => false, install() {}, onChange() {} };
   const timer = { left: 0, total: 0, running: false, expired: false, handle: null, lastTick: 0 };
 
   // ---------- storage
@@ -256,7 +256,7 @@
           <div class="title-links">
             <button class="btn ghost" data-action="howto">How to play</button>
             <button class="btn ghost" data-action="codex">Concept Codex <b>${discovered}/${WORDS.length}</b></button>
-            ${installPrompt ? `<button class="btn ghost" data-action="install">⤓ Install app</button>` : ""}
+            ${PWA.canInstall() ? `<button class="btn ghost" data-action="install" title="Install the game library as an app">⤓ Install app</button>` : ""}
           </div>
           ${state.started ? `<dl class="title-stats">
             <div><dt>Rounds played</dt><dd>${state.stats.rounds}</dd></div>
@@ -1245,13 +1245,7 @@
       else render();
     },
     "close-modal": closeModal,
-    install: () => {
-      if (!installPrompt) return;
-      const prompt = installPrompt;
-      installPrompt = null;
-      prompt.prompt();
-      if (view === "title") renderTitle();
-    },
+    install: () => PWA.install(),
     "toggle-pack": (el) => {
       const d = setupDraft;
       const id = el.dataset.pack;
@@ -1380,24 +1374,9 @@
     }
   }
 
-  // Offline support and the Install button. Service workers need http(s), so this does
-  // nothing when the game is opened as a local file.
+  // The Install app button (shared/pwa.js installs the whole game library).
   function setupInstall() {
-    const loc = window.location || {};
-    if (typeof navigator !== "undefined" && navigator.serviceWorker && /^https?:$/.test(loc.protocol)) {
-      navigator.serviceWorker.register("sw.js").catch(() => {
-        /* Offline mode is optional. */
-      });
-    }
-    if (typeof window.addEventListener !== "function") return;
-    window.addEventListener("beforeinstallprompt", (event) => {
-      event.preventDefault();
-      installPrompt = event;
-      if (view === "title") renderTitle();
-    });
-    window.addEventListener("appinstalled", () => {
-      installPrompt = null;
-      toast("Installed! Latent Space is on your home screen.", "info");
+    PWA.onChange(() => {
       if (view === "title") renderTitle();
     });
   }

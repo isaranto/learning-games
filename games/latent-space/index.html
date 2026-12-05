@@ -6,14 +6,13 @@
     <title>Latent Space</title>
     <meta name="description" content="A team word game about AI engineering, LLMs and machine learning for 4–8 players: two labs, two Prompters, one-word clues." />
     <meta name="theme-color" content="#070b16" />
-    <link rel="manifest" href="manifest.webmanifest" />
-    <link rel="apple-touch-icon" href="icons/apple-touch-icon.png" />
+    <link rel="manifest" href="../../manifest.webmanifest" />
+    <link rel="apple-touch-icon" href="../../shared/app/apple-touch-icon.png" />
     <meta name="mobile-web-app-capable" content="yes" />
-    <meta name="apple-mobile-web-app-capable" content="yes" />
-    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+    <meta name="apple-mobile-web-app-title" content="ML Games" />
     <link rel="stylesheet" href="../../shared/codex-tokens.css" />
     <link rel="stylesheet" href="css/style.css" />
-    <link rel="icon" href="icons/icon.svg" type="image/svg+xml" />
+    <link rel="icon" href="../../shared/app/icon.svg" type="image/svg+xml" />
   </head>
   <body>
     <canvas id="bg" class="bg" aria-hidden="true"></canvas>
@@ -24,6 +23,8 @@
     <div id="toasts" class="toasts" aria-live="polite"></div>
 
     <!-- Content first, then the rules, effects and the engine. -->
+    <!-- The installable app: service worker and install button. -->
+    <script src="../../shared/pwa.js"></script>
     <script src="js/words.js"></script>
     <script src="js/core.js"></script>
     <script src="js/fx.js"></script>

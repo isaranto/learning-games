@@ -53,5 +53,15 @@ if (latent) {
   const p = latent.progress();
   if (!p || p.percent !== 1 || p.stats[1][0] !== "3/240" || p.stats[0][0] !== "2") throw new Error(`unexpected Latent Space progress: ${JSON.stringify(p)}`);
 }
+// Every page is part of the installable app: it links the manifest and loads shared/pwa.js.
+const manifest = JSON.parse(fs.readFileSync(path.join(root, "manifest.webmanifest"), "utf8"));
+for (const page of ["index.html", ...games.map((g) => g.path)]) {
+  const html = fs.readFileSync(path.join(root, page), "utf8");
+  const up = page === "index.html" ? "" : "../../";
+  if (!html.includes(`<link rel="manifest" href="${up}manifest.webmanifest"`)) throw new Error(`${page} does not link the app manifest`);
+  if (!html.includes(`<script src="${up}shared/pwa.js"></script>`)) throw new Error(`${page} does not load shared/pwa.js`);
+}
+for (const icon of manifest.icons) if (!fs.existsSync(path.join(root, icon.src))) throw new Error(`manifest icon missing: ${icon.src}`);
+for (const shortcut of manifest.shortcuts || []) if (!fs.existsSync(path.join(root, shortcut.url))) throw new Error(`manifest shortcut missing: ${shortcut.url}`);
 console.log(`Library: ${games.length} game(s), progress example ${progress.percent}% (${progress.stats.map((s) => s.join(" ")).join(", ")})`);
 console.log("OK");

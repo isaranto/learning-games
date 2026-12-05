@@ -39,14 +39,10 @@ each, and the other lab may steal a missed question.
 
 ## Install as an app
 
-When the game is served over HTTPS (GitHub Pages is), it is a Progressive Web
-App. On Android, open it in Chrome and tap **Install app** on the title
-screen, or use the browser menu → **Add to Home screen** / **Install app**.
-On iPhone, use Safari → Share → **Add to Home Screen**. The installed app
-opens full screen and works offline, which is handy for Prompters at an
-event with bad Wi-Fi. `sw.js` caches the game's files; after an update, the
-new version appears the next time the app is opened. Opening `index.html` as
-a local file still works, but without install or offline support.
+Latent Space is part of the installable game library: install it from the
+**Install app** button on the title screen or from the library page. The app
+works offline, which helps Prompters at an event with bad Wi-Fi. See the
+repository README.
 
 ## Learning layer
 
@@ -78,10 +74,6 @@ CANARY, SHADOW), which makes for better clues.
 
 ```
 index.html
-manifest.webmanifest   app name, colors and icons for installing
-sw.js                  service worker: offline cache
-icons/                 app icons: a knowledge globe drawn as a neural network, in
-                       Wikimedia red, green and blue (icon.svg is the source of the PNGs)
 css/style.css
 js/words.js     the deck: [WORD, pack, definition]
 js/core.js      match codes, board generation, rules, lightning questions (no DOM)

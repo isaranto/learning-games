@@ -5,6 +5,11 @@
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>Loss Landscape</title>
     <meta name="description" content="A learning game for ML engineers: ML theory, LLM serving, MLOps, and Wikimedia's Lift Wing." />
+    <meta name="theme-color" content="#101418" />
+    <link rel="manifest" href="../../manifest.webmanifest" />
+    <link rel="apple-touch-icon" href="../../shared/app/apple-touch-icon.png" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-title" content="ML Games" />
     <link rel="stylesheet" href="../../shared/codex-tokens.css" />
     <link rel="stylesheet" href="css/style.css" />
     <link rel="stylesheet" href="css/immersive.css" />
@@ -18,6 +23,8 @@
     <div id="toasts" class="toasts" aria-live="polite"></div>
 
     <!-- Content packs. Load them before the engine. Add new chapters here. -->
+    <!-- The installable app: service worker and install button. -->
+    <script src="../../shared/pwa.js"></script>
     <script src="js/content/chapter1.js"></script>
     <script src="js/content/chapter2.js"></script>
     <script src="js/content/chapter3.js"></script>

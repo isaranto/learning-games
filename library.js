@@ -12,6 +12,7 @@
   ];
 
   const ICONS = window.LL_ICONS || { icon: () => "" };
+  const PWA = window.LL_PWA || { canInstall: () => false, install() {}, onChange() {} };
   const BRAND = window.LL_BRAND || { img: () => "", url: () => "", sisters: [], label: () => "" };
   const games = window.LL_GAMES || [];
   const root = document.getElementById("library");
@@ -184,7 +185,10 @@
           ${BRAND.img("wikimedia", "lib-logo", "") || '<svg class="lib-logo" viewBox="0 0 32 32" aria-hidden="true"><path class="lib-logo-curve" d="M3 5 C 7 27, 12 27, 16 19 S 24 9, 29 26"/><circle class="lib-logo-dot" cx="11.6" cy="23.4" r="3.2"/></svg>'}
           <span><small>Wikimedia Machine Learning</small>ML Learning Games</span>
         </div>
-        <button class="btn ghost icon-only" id="theme" title="${theme.label} (click to change)" aria-label="${theme.label} (click to change)">${theme.icon}</button>
+        <div class="lib-actions">
+          ${PWA.canInstall() ? `<button class="btn primary" id="install" title="Install every game as one app, for offline play">⤓ Install<span class="wide-only"> app</span></button>` : ""}
+          <button class="btn ghost icon-only" id="theme" title="${theme.label} (click to change)" aria-label="${theme.label} (click to change)">${theme.icon}</button>
+        </div>
       </header>
       <main class="lib-main">
         <section class="lib-hero">
@@ -207,6 +211,8 @@
       </main>
       <footer class="lib-footer">Progress stays in this browser. Nothing is sent anywhere. Content uses public Wikimedia documentation and links to its sources.<br>Wikipedia, Wikimedia and the project logos are trademarks of the Wikimedia Foundation. This is not an official Wikimedia product.<br>Code: <a href="LICENSE">GPL-3.0-or-later</a> · Content: <a href="LICENSE-CONTENT">CC BY-SA 4.0</a></footer>`;
 
+    const install = root.querySelector("#install");
+    if (install) install.onclick = () => PWA.install();
     root.querySelector("#theme").onclick = () => {
       const index = THEMES.findIndex((t) => t.id === themeId);
       themeId = THEMES[(index + 1) % THEMES.length].id;
@@ -235,4 +241,5 @@
 
   applyTheme();
   render();
+  PWA.onChange(render);
 })();

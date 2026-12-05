@@ -28,6 +28,9 @@ code { background: var(--background-color-neutral-subtle); border: 1px solid var
 }
 .lib-brand { display: flex; align-items: center; gap: 10px; font-family: var(--font-serif); font-size: 1.35rem; color: var(--color-emphasized); }
 .lib-logo { width: 30px; height: 30px; }
+.lib-actions { display: flex; align-items: center; gap: 8px; flex-shrink: 0; }
+.lib-actions .btn { white-space: nowrap; }
+.lib-actions .icon-only { flex-shrink: 0; }
 .lib-logo-curve { fill: none; stroke: var(--color-base); stroke-width: 2.4; stroke-linecap: round; }
 .lib-logo-dot { fill: var(--color-progressive); }
 
@@ -144,6 +147,7 @@ code { background: var(--background-color-neutral-subtle); border: 1px solid var
   .game-grid { grid-template-columns: 1fr; }
   .search { min-width: 0; flex: 1; }
   .lib-header { padding: 8px 16px; }
+  .wide-only { display: none; }
 }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation: none !important; transition: none !important; }
