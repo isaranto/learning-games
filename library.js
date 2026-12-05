@@ -88,18 +88,35 @@
       </svg>`,
     "token-rush": `
       <svg class="cover-art tr-cover" viewBox="0 0 320 180" aria-hidden="true">
-        <defs><linearGradient id="tr-sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#1b1446"/><stop offset="1" stop-color="#5b3a8c"/></linearGradient></defs>
+        <defs><linearGradient id="tr-sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#1b1446"/><stop offset="1" stop-color="#0d0c1f"/></linearGradient></defs>
         <rect width="320" height="180" fill="url(#tr-sky)"/>
-        <g fill="#3d2b78"><rect x="10" y="70" width="40" height="80"/><rect x="70" y="50" width="34" height="100"/><rect x="210" y="60" width="44" height="90"/><rect x="270" y="40" width="36" height="110"/></g>
-        <g fill="#ff9de2" opacity=".5"><rect x="18" y="80" width="5" height="6"/><rect x="80" y="62" width="5" height="6"/><rect x="222" y="72" width="5" height="6"/><rect x="282" y="56" width="5" height="6"/></g>
-        <rect y="150" width="320" height="30" fill="#2c2350"/><rect y="150" width="320" height="4" fill="#ffcc4d"/>
-        <rect x="120" y="108" width="60" height="8" fill="#2c2350"/><rect x="120" y="108" width="60" height="3" fill="#ffcc4d"/>
-        <g fill="#ffcc4d"><polygon points="140,92 146,88 152,92 152,99 146,103 140,99"/><polygon points="162,92 168,88 174,92 174,99 168,103 162,99"/></g>
-        <g transform="translate(64,118)"><rect x="0" y="10" width="22" height="16" rx="4" fill="#4dd2ff"/><rect x="1" y="-2" width="20" height="14" rx="6" fill="#4dd2ff"/><rect x="8" y="2" width="12" height="7" rx="3" fill="#0b0d18"/><rect x="14" y="4" width="4" height="3" fill="#9dff8a"/><rect x="18" y="14" width="16" height="6" fill="#2a2f45"/><rect x="4" y="26" width="6" height="6" fill="#1b1f2e"/><rect x="12" y="26" width="6" height="6" fill="#1b1f2e"/></g>
-        <circle cx="118" cy="135" r="6" fill="#9dff8a"/><rect x="100" y="133" width="14" height="4" fill="#9dff8a" opacity=".4"/>
-        <g transform="translate(226,122)"><rect x="0" y="0" width="28" height="8" fill="#ff4f6d"/><rect x="3" y="7" width="28" height="8" fill="#ff4f6d"/><rect x="0" y="14" width="28" height="8" fill="#ff4f6d"/><rect x="7" y="5" width="6" height="7" fill="#fff"/><rect x="16" y="5" width="6" height="7" fill="#fff"/>
-          <rect x="-26" y="-20" width="80" height="15" rx="7" fill="rgba(10,10,20,.8)" stroke="#ff4f6d"/><text x="14" y="-9" text-anchor="middle" class="tr-tag">Hallucination</text></g>
-        <text x="160" y="34" text-anchor="middle" class="tr-title">TOKEN RUSH</text>
+        <text x="16" y="34" class="tr-title">TOKEN RUSH</text>
+        <g transform="translate(230,18)"><rect width="76" height="10" rx="5" fill="#1d1b38" stroke="#2a2850"/><rect x="1" y="1" width="52" height="8" rx="4" fill="#9dff8a"/></g>
+        <g transform="translate(16,48)">
+          <rect width="200" height="30" rx="5" fill="#2a0b1c" stroke="#ff5c8a" stroke-width="2"/><rect width="5" height="30" rx="2" fill="#ff5c8a"/>
+          <text x="12" y="13" class="tr-tag" fill="#ff5c8a">SEV-1</text><rect x="12" y="19" width="140" height="4" rx="2" fill="#f3f1ff" opacity=".8"/>
+          <rect x="12" y="26" width="90" height="2" rx="1" fill="#ffb347"/>
+        </g>
+        <g transform="translate(16,84)">
+          <rect width="200" height="26" rx="5" fill="#16223a" stroke="#4dd2ff" stroke-width="2"/><rect width="5" height="26" rx="2" fill="#ff6b6b"/>
+          <rect x="12" y="8" width="160" height="4" rx="2" fill="#f3f1ff" opacity=".8"/><rect x="12" y="19" width="30" height="2" rx="1" fill="#ff6b6b"/>
+        </g>
+        <g transform="translate(16,116)">
+          <rect width="200" height="26" rx="5" fill="#14142a" stroke="#2a2850" stroke-width="2"/><rect width="5" height="26" rx="2" fill="#2a2850"/>
+          <rect x="12" y="8" width="120" height="4" rx="2" fill="#f3f1ff" opacity=".6"/><rect x="12" y="19" width="150" height="2" rx="1" fill="#9dff8a"/>
+        </g>
+        <g transform="translate(228,48)">
+          <rect width="78" height="94" rx="5" fill="#0b0a18" stroke="#2a2850"/>
+          <rect x="8" y="10" width="3" height="18" fill="#9dff8a"/><rect x="16" y="12" width="52" height="4" rx="2" fill="#f3f1ff" opacity=".7"/><rect x="16" y="20" width="44" height="3" rx="1.5" fill="#a9a6c8" opacity=".5"/>
+          <rect x="8" y="38" width="3" height="18" fill="#ffb347"/><rect x="16" y="40" width="48" height="4" rx="2" fill="#f3f1ff" opacity=".5"/><rect x="16" y="48" width="40" height="3" rx="1.5" fill="#a9a6c8" opacity=".4"/>
+          <rect x="8" y="66" width="3" height="18" fill="#9dff8a"/><rect x="16" y="68" width="52" height="4" rx="2" fill="#f3f1ff" opacity=".4"/><rect x="16" y="76" width="36" height="3" rx="1.5" fill="#a9a6c8" opacity=".3"/>
+        </g>
+        <g transform="translate(16,152)" class="tr-tag">
+          <rect width="68" height="18" rx="4" fill="#2a2414" stroke="#ffcc4d"/><text x="34" y="12" text-anchor="middle">1 System</text>
+          <rect x="74" width="68" height="18" rx="4" fill="#102a33" stroke="#7ee0ff"/><text x="108" y="12" text-anchor="middle">2 Few-shot</text>
+          <rect x="148" width="68" height="18" rx="4" fill="#15301a" stroke="#9dff8a"/><text x="182" y="12" text-anchor="middle">3 Schema</text>
+          <rect x="222" width="68" height="18" rx="4" fill="#33152a" stroke="#ff9de2"/><text x="256" y="12" text-anchor="middle">4 Temp</text>
+        </g>
       </svg>`,
     "cache-miss": `
       <svg class="cover-art cm-cover" viewBox="0 0 320 180" aria-hidden="true">

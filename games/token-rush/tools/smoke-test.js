@@ -1,9 +1,9 @@
 #!/usr/bin/env node
-// Smoke test for Token Rush. It needs no browser: the canvas and the DOM are stubs.
-// For every stage it runs the physics with a player holding "right", then beats every
-// enemy with its counter (and one with a wrong technique), answers the first-meeting quiz
-// and the terminals, fights the boss through its three symptoms, and runs to the finish.
-// It also checks co-op, losing a life and game over. It fails on any exception.
+// Smoke test for Token Rush. It needs no browser: the DOM is a stub.
+// For every stage it plays a whole shift: it fixes tickets with their counter (and tries a
+// wrong technique once), lets one ticket miss its SLA, answers the stand-ups, beats the SEV-1
+// through its three symptoms and checks the saved result. It also checks game over, the menus
+// and that the shift never stalls. It fails on any exception.
 // Usage: node tools/smoke-test.js
 "use strict";
 
@@ -13,40 +13,30 @@ const vm = require("vm");
 
 const root = path.join(__dirname, "..");
 const noop = () => {};
-const ctx2d = new Proxy({}, {
-  get(target, key) {
-    if (key in target) return target[key];
-    if (key === "createLinearGradient" || key === "createRadialGradient") return () => ({ addColorStop: noop });
-    if (key === "measureText") return () => ({ width: 40 });
-    return noop;
-  },
-  set(target, key, value) {
-    target[key] = value;
-    return true;
-  },
-});
 
 function element(id) {
   return {
-    id, innerHTML: "", hidden: false, className: "", dataset: {}, style: {}, width: 960, height: 544,
-    getContext: () => ctx2d, focus: noop, querySelector: () => element(), querySelectorAll: () => [], setAttribute: noop,
-    classList: { add: noop, remove: noop, toggle: noop },
+    id, innerHTML: "", hidden: false, className: "", dataset: {}, style: {},
+    focus: noop, querySelector: () => element(), querySelectorAll: () => [], setAttribute: noop,
+    classList: { add: noop, remove: noop, toggle: noop, contains: () => false },
   };
 }
 const elements = {};
 const listeners = {};
 const storage = {};
+let hooks = null;
 const context = {
   console, Math, Date, JSON,
   document: {
     getElementById: (id) => (elements[id] = elements[id] || element(id)),
     addEventListener: (type, fn) => (listeners[type] = listeners[type] || []).push(fn),
     activeElement: null,
+    hidden: false,
   },
   localStorage: { getItem: (k) => (k in storage ? storage[k] : null), setItem: (k, v) => (storage[k] = String(v)) },
   navigator: {},
   setInterval: () => 0, clearInterval: noop, setTimeout: noop,
-  devicePixelRatio: 1,
+  TR_TEST_HOOK: (h) => (hooks = h),
 };
 context.window = context;
 context.addEventListener = (type, fn) => (listeners[type] = listeners[type] || []).push(fn);
@@ -54,126 +44,125 @@ vm.createContext(context);
 
 const html = fs.readFileSync(path.join(root, "index.html"), "utf8");
 for (const [, src] of html.matchAll(/<script src="([^"]+)"><\/script>/g)) {
-  let code = fs.readFileSync(path.join(root, src), "utf8");
-  if (src.endsWith("engine.js")) {
-    code = code.replace(/\n  boot\(\);\n\}\)\(\);\s*$/, `
-  window.__test = { startStage, update, render, hitEnemy, hitBoss, openTerminal, openEncounter, closeScreen, renderTitle, renderStages,
-    renderCodex, renderHow, openPause, lose, getGame: () => game, getSaved: () => saved, getModal: () => modal, TILE, BOSS_HP };
-  boot();
-})();`);
-    if (!code.includes("__test")) throw new Error("smoke-test: cannot find the boot call in engine.js");
-  }
-  vm.runInContext(code, context, { filename: src });
+  vm.runInContext(fs.readFileSync(path.join(root, src), "utf8"), context, { filename: src });
 }
-
-const t = context.__test;
+if (!hooks) throw new Error("the engine did not call TR_TEST_HOOK");
 const STAGES = context.TR_STAGES;
-const check = (ok, message) => { if (!ok) throw new Error(message); };
-const run = (seconds) => { for (let i = 0; i < seconds * 60; i++) { t.update(1 / 60); if (i % 6 === 0) t.render(); } };
-const key = (type, code) => (listeners[type] || []).forEach((fn) => fn({ code, key: code, preventDefault: noop, target: { tagName: "BODY" } }));
 
-t.renderTitle();
-t.renderHow();
-t.renderCodex();
-t.renderStages(false);
-for (let i = 0; i < 10; i++) t.render();
-
-let enemies = 0;
-for (let index = 0; index < STAGES.length; index++) {
-  const stage = STAGES[index];
-  t.startStage(index, false);
-  check(t.getModal(), `${stage.id}: the stage should open with a briefing`);
-  t.closeScreen();
-  let g = t.getGame();
-
-  // Run right for a while: physics, enemies and the camera must not throw.
-  key("keydown", "ArrowRight");
-  run(3);
-  key("keyup", "ArrowRight");
-  if (t.getModal()) t.closeScreen();
-
-  // The first-meeting quiz: answer it with the right technique.
-  t.openEncounter(stage.enemies[0]);
-  check(t.getModal(), `${stage.id}: the encounter quiz did not open`);
-  t.closeScreen();
-
-  // A wrong technique bounces off; the right one fixes the failure mode.
-  g = t.getGame();
-  const first = g.enemies.find((e) => !e.dead);
-  const wrong = stage.techniques.find((x) => x.id !== first.type.counter);
-  check(t.hitEnemy(first, wrong) === false && !first.dead, `${stage.id}: a wrong technique beat ${first.type.name}`);
-  for (const e of g.enemies) {
-    if (e.dead) continue;
-    check(t.hitEnemy(e, stage.techniques.find((x) => x.id === e.type.counter)) === true && e.dead, `${stage.id}: the counter did not beat ${e.type.name}`);
-    enemies++;
+function assert(ok, message) {
+  if (!ok) throw new Error(message);
+}
+function key(k) {
+  const event = { key: k, preventDefault: noop };
+  (listeners.keydown || []).forEach((fn) => fn(event));
+}
+// Run the clock in small steps until done() or the time limit.
+function run(seconds, done) {
+  for (let t = 0; t < seconds; t += 1 / 30) {
+    hooks.update(1 / 30);
+    if (done && done()) return true;
   }
-  check(g.stats.wrong >= 1 && g.stats.right >= g.level.enemies.length, `${stage.id}: hits were not counted`);
+  return false;
+}
+const screen = () => elements.screen.innerHTML;
 
-  // Terminals: open each one and answer.
-  for (const terminal of g.terminals) {
-    t.openTerminal(terminal);
-    terminal.answer(terminal.order.indexOf(terminal.q.answer));
-    t.closeScreen();
-  }
-  check(g.stats.terminalsRight === g.terminals.length, `${stage.id}: terminal answers were not counted`);
-
-  // Walk into the arena: the boss wakes up and the arena closes.
-  const p = g.players[0];
-  p.x = (g.level.arena.x0 + 6) * t.TILE;
-  p.y = 13 * t.TILE;
-  run(0.5);
-  check(g.boss.state === "fight" && g.arenaLocked, `${stage.id}: the boss did not wake up`);
-  t.closeScreen();
-  run(1);
-  // Each symptom needs its own fix.
-  for (const phase of stage.boss.phases) {
-    g.boss.state = "fight";
-    const bad = stage.techniques.find((x) => x.id !== phase.counter);
-    check(t.hitBoss(bad) === false, `${stage.id}: a wrong technique hurt the boss`);
-    for (let i = 0; i < t.BOSS_HP; i++) t.hitBoss(stage.techniques.find((x) => x.id === phase.counter));
-    run(0.1);
-  }
-  check(g.boss.state === "dead" && g.gateOpen, `${stage.id}: the boss is not beaten after three symptoms`);
-  // Run to the finish.
-  p.inv = 5;
-  p.context = 0;
-  p.x = (g.level.finish.x - 3) * t.TILE;
-  p.y = 13 * t.TILE;
-  key("keydown", "ArrowRight");
-  run(2);
-  key("keyup", "ArrowRight");
-  check(g.finished, `${stage.id}: the finish was not reached`);
-  const result = t.getSaved().stages[stage.id];
-  check(result && result.stars === 3, `${stage.id}: expected 3 stars, got ${JSON.stringify(result)}`);
+// Answer the stand-up shown on screen: right when `right`, else a wrong option.
+function answerStandup(right) {
+  const s = hooks.game.standup;
+  assert(s, "no stand-up is open");
+  const shown = s.order.indexOf(s.q.answer);
+  s.answer(right ? shown : (shown + 1) % 4);
+  assert(/Answer:/.test(screen()), "the stand-up did not show its answer");
+  key("Enter");
 }
 
-// Co-op: two players, and a downed player reboots next to the partner.
-t.startStage(0, true);
-t.closeScreen();
-let g = t.getGame();
-check(g.players.length === 2, "co-op needs two players");
-key("keydown", "KeyD");
-key("keydown", "ArrowRight");
+function playStage(index) {
+  const stage = STAGES[index];
+  hooks.startStage(index);
+  assert(hooks.modal, "the briefing did not open");
+  key("Enter");
+  const game = hooks.game;
+  assert(game.running, "the shift did not start after the briefing");
+  let wrongTried = false;
+  let letOneExpire = index === 0;
+
+  for (let wave = 0; wave < hooks.WAVES.length; wave++) {
+    assert(game.step === "wave" && game.wave === wave, `${stage.id}: expected wave ${wave + 1}`);
+    const ok = run(400, () => {
+      if (hooks.modal) return true;
+      const open = game.tickets.filter((t) => !t.leaving);
+      for (const t of open) {
+        if (letOneExpire) continue;
+        hooks.select(t.id);
+        const right = stage.techniques.findIndex((x) => x.id === t.enemy.counter);
+        if (!wrongTried) {
+          wrongTried = true;
+          const before = game.budget;
+          hooks.deploy((right + 1) % 4);
+          assert(game.budget < before && t.tried.length === 1, "a wrong fix did not cost error budget");
+        }
+        key(String(right + 1));
+        assert(t.leaving && t.result === "good", `${stage.id}: the right fix did not close ${t.enemy.id}`);
+      }
+      if (letOneExpire && game.stats.expired) letOneExpire = false;
+      return false;
+    });
+    assert(ok, `${stage.id}: wave ${wave + 1} never ended`);
+    assert(/Stand-up/.test(screen()), `${stage.id}: no stand-up after wave ${wave + 1}`);
+    answerStandup(wave !== 1);
+  }
+
+  // The SEV-1.
+  assert(game.step === "boss" && game.boss, `${stage.id}: the SEV-1 did not start`);
+  assert(/SEV-1/.test(screen()), "no SEV-1 briefing");
+  key("Enter");
+  run(3);
+  for (let p = 0; p < 3; p++) {
+    const phase = stage.boss.phases[p];
+    hooks.select("boss");
+    const right = stage.techniques.findIndex((x) => x.id === phase.counter);
+    if (p === 1) {
+      hooks.deploy((right + 1) % 4);
+      assert(game.boss.tried.length === 1, "a wrong fix on the SEV-1 was not recorded");
+    }
+    hooks.deploy(right);
+  }
+  assert(game.step === "done", `${stage.id}: the shift did not finish`);
+  assert(/resolved/.test(screen()), `${stage.id}: no results screen`);
+  const result = hooks.saved.stages[stage.id];
+  assert(result && result.stars >= 1 && result.best > 0, `${stage.id}: the result was not saved`);
+  return result;
+}
+
+const results = STAGES.map((_, i) => playStage(i));
+const saved = JSON.parse(storage["tokenrush.v1"]);
+assert(Object.keys(saved.codex).length === STAGES.length * 4, `the codex has ${Object.keys(saved.codex).length} entries`);
+assert(saved.started, "the save is not marked as started");
+
+// Game over: let every ticket of a shift miss its SLA.
+hooks.startStage(0);
+key("Enter");
+assert(run(600, () => {
+  if (hooks.game.step !== "done" && hooks.modal && hooks.game.standup && /Stand-up/.test(screen())) answerStandup(false);
+  return hooks.game.step === "done";
+}), "the error budget never ran out");
+assert(/Error budget exhausted/.test(screen()), "no game over screen");
+
+// Pause, keys and menus.
+hooks.startStage(1);
+key("Enter");
+run(6);
+key("ArrowDown");
+key("Escape");
+assert(/Paused/.test(screen()), "Esc did not pause");
+const t = hooks.game.time;
 run(2);
-key("keyup", "KeyD");
-key("keyup", "ArrowRight");
-if (t.getModal()) t.closeScreen();
-g.players[0].inv = 0;
-t.lose(g.players[0], "test");
-check(g.players[0].downed && g.lives === 3, "a downed co-op player should not cost a life");
-g.players[0].respawn = 0;
-run(0.2);
-check(!g.players[0].downed, "the downed player did not reboot");
+assert(hooks.game.time === t, "the clock ran while paused");
+hooks.closeScreen();
+hooks.renderCodex();
+hooks.renderHow();
+hooks.renderStages();
+hooks.renderTitle();
+assert(/TOKEN/.test(screen()), "the title did not render");
 
-// Solo: losing all lives ends the stage.
-t.startStage(1, false);
-t.closeScreen();
-g = t.getGame();
-for (let i = 0; i < 3; i++) t.lose(g.players[0], "test");
-check(!g.running && t.getModal(), "losing every life should end the stage");
-t.openPause();
-t.renderCodex();
-check(Object.keys(t.getSaved().codex).length === STAGES.length * 4, "every failure mode should be in the codex");
-
-console.log(`Played ${STAGES.length} stages: beat ${enemies} enemies with their counters, every boss through 3 symptoms, co-op and game over.`);
-console.log("OK");
+console.log(`Smoke test OK: ${STAGES.length} shifts played (stars ${results.map((r) => r.stars).join(" ")}), game over, pause and menus.`);

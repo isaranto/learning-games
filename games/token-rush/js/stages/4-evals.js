@@ -9,8 +9,7 @@
     name: "Eval Labs",
     subtitle: "Measuring quality",
     intro: "If you cannot measure it, every change is a guess. The lab is full of things that look like progress.",
-    palette: { sky: ["#0a1a33", "#1d4f8c"], far: "#102848", mid: "#183a66", accent: "#7ee0ff", tile: "#132d52", tileTop: "#7ee0ff", glow: "#c3a6ff" },
-    layout: ["start", "pillars", "bridge", "rest", "gauntlet", "climb", "spikes", "platforms", "doublegap", "arena"],
+    palette: { sky: ["#0a1a33", "#1d4f8c"], accent: "#7ee0ff" },
     techniques: [
       { id: "golden", name: "Golden set", glyph: "★", color: "#ffe27a", desc: "A fixed set of real cases with known good answers, drawn from real traffic." },
       { id: "judge", name: "LLM judge", glyph: "⚖", color: "#c3a6ff", desc: "A model grades answers against a written rubric. Check it against human labels." },

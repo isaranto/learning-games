@@ -9,8 +9,7 @@
     name: "Agent Foundry",
     subtitle: "Tool use and agent loops",
     intro: "Give a model tools and a loop, and it becomes an agent. It also becomes able to do the wrong thing, many times, very fast.",
-    palette: { sky: ["#2b1208", "#7a3410"], far: "#3d1a0c", mid: "#5a2611", accent: "#ffb347", tile: "#3a1c10", tileTop: "#ffb347", glow: "#ff6b3d" },
-    layout: ["start", "doublegap", "steps", "rest", "upper", "spikes", "climb", "gauntlet", "bridge", "arena"],
+    palette: { sky: ["#2b1208", "#7a3410"], accent: "#ffb347" },
     techniques: [
       { id: "toolspec", name: "Clear tool specs", glyph: "⚙", color: "#ffb347", desc: "Name and describe each tool and parameter like docs for a new colleague. Avoid tools that overlap." },
       { id: "steplimit", name: "Step limit", glyph: "∎", color: "#7ee0ff", desc: "Cap the number of turns, tool calls and tokens, and define when the agent must stop." },

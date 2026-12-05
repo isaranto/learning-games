@@ -122,16 +122,16 @@
       id: "token-rush",
       title: "Token Rush",
       path: "games/token-rush/index.html",
-      tagline: "A run-and-gun about AI engineering. Solo or co-op.",
+      tagline: "An on-call shift for an AI product. Diagnose, fix, keep the budget.",
       description:
-        "A side-scrolling platformer. Enemies are failure modes such as hallucinations, runaway agents and prompt injections, and only the right technique beats each one. Six stages: prompting, RAG, agents, evals, security and serving.",
-      tags: ["AI engineering", "RAG", "Agents", "Evals", "LLM security", "Co-op"],
+        "Incident tickets arrive with a symptom and an SLA. Work out the failure mode, such as a hallucination, a runaway agent or a prompt injection, and deploy the technique that fixes it. Six shifts: prompting, RAG, agents, evals, security and serving.",
+      tags: ["AI engineering", "RAG", "Agents", "Evals", "LLM security", "Incidents"],
       cover: "token-rush",
       accent: "#ffcc4d",
       facts: [
-        ["6", "stages"],
+        ["6", "shifts"],
         ["24", "failure modes"],
-        ["2", "players"],
+        ["36", "stand-up questions"],
       ],
       // Read the game's own saved state. Return null when the player has not started.
       progress() {
@@ -139,7 +139,7 @@
         if (!saved || !saved.started) return null;
         const records = Object.values(saved.stages || {});
         const stars = records.reduce((sum, r) => sum + (r.stars || 0), 0);
-        // 6 stages, 3 stars each.
+        // 6 shifts, 3 stars each.
         const maxStars = 6 * 3;
         const cleared = records.filter((r) => r.stars >= 1).length;
         const best = records.reduce((sum, r) => sum + (r.best || 0), 0);
@@ -148,7 +148,7 @@
           stats: [
             [best.toLocaleString("en-US"), "points"],
             [`★ ${stars}/${maxStars}`, "stars"],
-            [`${cleared}/6`, "stages"],
+            [`${cleared}/6`, "shifts"],
           ],
         };
       },

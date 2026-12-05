@@ -4,7 +4,7 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>Token Rush</title>
-    <meta name="description" content="A run-and-gun platformer about AI engineering: beat failure modes with the right technique. Solo or two-player co-op." />
+    <meta name="description" content="An on-call triage game about AI engineering: read each incident's symptom and deploy the technique that fixes it, before the error budget runs out." />
     <meta name="theme-color" content="#101418" />
     <link rel="manifest" href="../../manifest.webmanifest" />
     <link rel="apple-touch-icon" href="../../shared/app/apple-touch-icon.png" />
@@ -16,19 +16,23 @@
   </head>
   <body>
     <div id="app">
-      <div class="stage-wrap" id="stage-wrap">
-        <canvas id="game" width="960" height="544" aria-label="Token Rush game"></canvas>
-        <div id="hud" class="hud" hidden></div>
-        <div id="banner" class="banner" hidden></div>
+      <div class="console">
+        <div id="play" class="play" hidden>
+          <header id="hud" class="hud"></header>
+          <div class="floor">
+            <section class="queue" id="queue" aria-label="Incident queue" aria-live="polite"></section>
+            <aside class="feed" id="feed" aria-label="Incident log"></aside>
+          </div>
+          <nav class="techs" id="techs" aria-label="Techniques"></nav>
+        </div>
         <div id="screen" class="screen"></div>
       </div>
       <p class="controls-help" id="controls-help"></p>
     </div>
 
-    <!-- Level pieces, then the stages in order. Load them before the engine. -->
     <!-- The installable app: service worker and install button. -->
     <script src="../../shared/pwa.js"></script>
-    <script src="js/levels.js"></script>
+    <!-- The stages in order. Load them before the engine. -->
     <script src="js/stages/1-prompt.js"></script>
     <script src="js/stages/2-retrieval.js"></script>
     <script src="js/stages/3-agents.js"></script>

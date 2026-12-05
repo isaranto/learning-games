@@ -8,9 +8,8 @@
     id: "prompt",
     name: "Prompt Plains",
     subtitle: "Prompting and structured output",
-    intro: "Every AI feature starts with a prompt. Out here, vague prompts turn into monsters. Pick the right technique for each one.",
-    palette: { sky: ["#1b1446", "#5b3a8c"], far: "#2a1f5e", mid: "#3d2b78", accent: "#ffcc4d", tile: "#2c2350", tileTop: "#ffcc4d", glow: "#ff9de2" },
-    layout: ["start", "gap", "rest", "platforms", "spikes", "pillars", "gauntlet", "steps", "arena"],
+    intro: "Every AI feature starts with a prompt. Vague prompts turn into support tickets. Pick the right technique for each one.",
+    palette: { sky: ["#1b1446", "#5b3a8c"], accent: "#ffcc4d" },
     techniques: [
       { id: "system", name: "System prompt", glyph: "S", color: "#ffcc4d", desc: "Set the role, the audience, the rules and what a good answer looks like, before the conversation starts." },
       { id: "fewshot", name: "Few-shot examples", glyph: "E", color: "#7ee0ff", desc: "Show two or three worked examples of input and the output you want." },

@@ -9,8 +9,7 @@
     name: "Retrieval Ruins",
     subtitle: "RAG, embeddings and search",
     intro: "The model does not know your documents. Retrieval brings them in, if the search finds the right passage.",
-    palette: { sky: ["#062a2e", "#0f5c5a"], far: "#0b3b3e", mid: "#11504f", accent: "#4dffd2", tile: "#123d3c", tileTop: "#4dffd2", glow: "#ffe27a" },
-    layout: ["start", "platforms", "gap", "spikes", "rest", "bridge", "pillars", "gauntlet", "upper", "arena"],
+    palette: { sky: ["#062a2e", "#0f5c5a"], accent: "#4dffd2" },
     techniques: [
       { id: "grounding", name: "Grounding (RAG)", glyph: "R", color: "#4dffd2", desc: "Retrieve relevant documents and tell the model to answer from them, with citations." },
       { id: "chunking", name: "Smarter chunking", glyph: "C", color: "#ffe27a", desc: "Split documents along their structure, keep headings with each chunk, and overlap where facts span a boundary." },
