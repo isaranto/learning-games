@@ -129,6 +129,26 @@ endless **Overload** mode, for 1–2 operators.
 <a href="games/peak-load/"><img src="docs/readme/peak-load.webp" alt="Peak Load" /></a>
 </td>
 </tr>
+
+<tr>
+<td width="50%">
+<a href="games/office-hours/"><img src="docs/readme/office-hours.webp" alt="Office Hours" /></a>
+</td>
+<td width="50%" valign="top">
+
+### 💡 Office Hours
+**A Socratic tutor that teaches by asking, until you've mastered it.**
+
+A diagnostic places you on a skill map, then the tutor asks one question at a
+time. Wrong answers get narrower questions, right ones get "why?" and
+pushback, and levels only rise on evidence. **3 courses, 15 subskills**, and a
+final exam, after the method of Jane Street's
+[socratic-tutor skill](https://github.com/janestreet/agent_skills/blob/master/socratic-tutor%2FSKILL.md).
+
+`Tutor` `ML theory` `Transformers` `LLM serving`
+
+</td>
+</tr>
 </table>
 
 Each game has its own README with chapters, controls and content notes:
@@ -136,7 +156,8 @@ Each game has its own README with chapters, controls and content notes:
 [Cache Miss](games/cache-miss/README.md) ·
 [Latent Space](games/latent-space/README.md) ·
 [Token Rush](games/token-rush/README.md) ·
-[Peak Load](games/peak-load/README.md)
+[Peak Load](games/peak-load/README.md) ·
+[Office Hours](games/office-hours/README.md)
 
 ## 🚀 Quick start
 
@@ -196,6 +217,7 @@ games/
   latent-space/
   token-rush/
   peak-load/
+  office-hours/
   …                      more on the way
 tools/
   check-all.sh           runs every check in the repository
@@ -250,7 +272,7 @@ own `tools/validate-content.js` and `tools/smoke-test.js` when they exist.
 | What | License |
 |---|---|
 | **Code**: engines, library page, tools, styles, icons | [GPL-3.0-or-later](LICENSE) (the Wikimedia ML team's `inference-services` repository also uses the GPL v3) |
-| **Game content**: questions, answers, explanations, story text, and Debug Dojo scenarios in `games/*/js/content/` and `games/*/js/dojo/` | [CC BY-SA 4.0](LICENSE-CONTENT) |
+| **Game content**: questions, answers, explanations, story text, and Debug Dojo scenarios in `games/*/js/content/`, `games/*/js/dojo/` and `games/office-hours/js/courses/` | [CC BY-SA 4.0](LICENSE-CONTENT) |
 
 Some content draws on public Wikitech, Meta-Wiki and mediawiki.org pages,
 which are under CC BY-SA licenses. Each challenge links to its source.

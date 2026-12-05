@@ -86,6 +86,24 @@
           <text x="8" y="33" class="bad">CrashLoopBackOff</text>
         </g>
       </svg>`,
+    "office-hours": `
+      <svg class="cover-art oh-cover" viewBox="0 0 320 180" aria-hidden="true">
+        <defs><radialGradient id="oh-lamp" cx=".35" cy=".3" r=".8"><stop offset="0" stop-color="#f0b44c"/><stop offset=".7" stop-color="#b86a12"/></radialGradient></defs>
+        <rect width="320" height="180" fill="#17150f"/>
+        <circle cx="50" cy="56" r="27" fill="url(#oh-lamp)"/>
+        <text x="50" y="68" class="oh-q">?</text>
+        <g transform="translate(88,30)">
+          <rect width="104" height="34" rx="8" fill="#2a2519" stroke="#e2a03f" stroke-width="1.5"/>
+          <path d="M8,34 L0,44 L20,34Z" fill="#2a2519" stroke="#e2a03f" stroke-width="1.5" stroke-linejoin="round"/>
+          <rect x="7" y="32" width="14" height="4" fill="#2a2519"/>
+          <text x="52" y="22" class="oh-bubble">…but why?</text>
+        </g>
+        <g transform="translate(206,22)" class="oh-map">
+          ${[["Gradients", 4], ["Learning rate", 3], ["Batches", 3], ["Overfitting", 2], ["Leakage", 1]].map(([n, l], i) => `<text x="0" y="${i * 15 + 9}">${n}</text>${[0, 1, 2, 3, 4].map((k) => `<rect x="${70 + k * 8.5}" y="${i * 15 + 2}" width="6.5" height="8" rx="1" fill="${k < l ? "#e2a03f" : "#3a3324"}"/>`).join("")}`).join("")}
+        </g>
+        <text x="20" y="150" class="oh-title">OFFICE HOURS</text>
+        <text x="21" y="168" class="oh-sub">diagnose · question · review · master</text>
+      </svg>`,
     "token-rush": `
       <svg class="cover-art tr-cover" viewBox="0 0 320 180" aria-hidden="true">
         <defs><linearGradient id="tr-sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#1b1446"/><stop offset="1" stop-color="#0d0c1f"/></linearGradient></defs>

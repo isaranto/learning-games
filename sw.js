@@ -7,7 +7,7 @@
 "use strict";
 
 // BEGIN GENERATED (tools/sw-files.js)
-const VERSION = "mlgames-2382262823";
+const VERSION = "mlgames-ad7f2d3eee";
 const FILES = [
   "./games.js",
   "./games/cache-miss/css/style.css",
@@ -53,6 +53,13 @@ const FILES = [
   "./games/loss-landscape/js/dojo/06-rag-embeddings.js",
   "./games/loss-landscape/js/fx.js",
   "./games/loss-landscape/js/game.js",
+  "./games/office-hours/css/style.css",
+  "./games/office-hours/index.html",
+  "./games/office-hours/js/app.js",
+  "./games/office-hours/js/courses/1-learning.js",
+  "./games/office-hours/js/courses/2-attention.js",
+  "./games/office-hours/js/courses/3-serving.js",
+  "./games/office-hours/js/tutor.js",
   "./games/peak-load/css/style.css",
   "./games/peak-load/index.html",
   "./games/peak-load/js/content/manual.js",
