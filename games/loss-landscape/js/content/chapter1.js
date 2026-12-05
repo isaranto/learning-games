@@ -8,11 +8,11 @@
 
   const chapter = {
     id: "ch1",
-    title: "Chapter 1 — Before the Pager",
+    title: "Chapter 1 — Before the Incident",
     intro: [
-      { who: "Ada", text: "Welcome to the ML team. Next week you take the Lift Wing pager." },
+      { who: "Ada", text: "Welcome to the ML team. Next week you look after Lift Wing." },
       { who: "Ada", text: "Before I hand it over, show me that you know the landscape: theory, data, GPUs, and our own platform." },
-      { who: "Ada", text: "Clear the four regions in any order. Then we will see how you handle a real night shift." },
+      { who: "Ada", text: "Clear the four regions in any order. Then we will see how you handle a real incident." },
     ],
     levels: [
       // ------------------------------------------------------------------
@@ -389,11 +389,11 @@
         id: "ch1-boss",
         region: "boss",
         boss: true,
-        title: "The 3 AM Page",
+        title: "The First Incident",
         pos: { x: 500, y: 295 },
         requires: ["ch1-theory", "ch1-data", "ch1-infra", "ch1-liftwing"],
         intro: [
-          { who: "Ada", text: "Congratulations, you have the pager. I am on a plane to Athens. Good luck." },
+          { who: "Ada", text: "Congratulations, Lift Wing is yours. I am on a plane to Athens. Good luck." },
           { who: "SYSTEM", text: "This scenario is fictional. The tools and the commands are real." },
         ],
         outro: [{ who: "Ada", text: "I landed and read your incident report. That is how we do it. Chapter 2 is waiting." }],
@@ -406,7 +406,7 @@
             start: "alert",
             steps: {
               alert: {
-                text: "03:12. Your phone screams. Alertmanager has paged you.",
+                text: "14:12. Alertmanager fires an alert. The incident is yours.",
                 terminal: [
                   "[FIRING] revertrisk-multilingual: high 5xx ratio",
                   "  cluster:   ml-serve-eqiad",
@@ -424,14 +424,14 @@
               dash: {
                 text: "The dashboard loads.",
                 terminal: [
-                  "requests/s       ▁▂▃▅▇██▇██  (2.5x normal since 02:40)",
+                  "requests/s       ▁▂▃▅▇██▇██  (2.5x normal since 13:40)",
                   "5xx ratio        ▁▁▁▃▆▇█▇█   ",
                   "container memory ╱╲╱╲╱╲╱╲    (sawtooth up to the 4Gi limit)",
                   "pod restarts     14 in 30m",
                 ],
                 choices: [
                   { label: "`kubectl get pods` and then describe a restarting pod.", cost: 3, next: "describe", feedback: "Yes. The sawtooth memory shape plus restarts smells like OOM. Confirm it." },
-                  { label: "Raise the memory limit to 16Gi in deployment-charts and deploy now.", cost: 15, next: "describe", feedback: "A 3 AM deploy with no root cause. It may buy time, but you skipped confirming what is happening." },
+                  { label: "Raise the memory limit to 16Gi in deployment-charts and deploy now.", cost: 15, next: "describe", feedback: "A rushed deploy with no root cause. It may buy time, but you skipped confirming what is happening." },
                 ],
               },
               pods: {
@@ -489,7 +489,7 @@
                 ],
                 choices: [
                   { label: "Mitigate now: follow the runbook to rate-limit or block that client at the gateway, and escalate to the on-call SRE if needed. Then watch the 5xx ratio.", cost: 5, next: "mitigated", feedback: "Correct. A retry storm amplifies the damage: every 5xx creates more load. Stop the amplifier first." },
-                  { label: "Raise the memory limit to 16Gi and do an emergency deploy.", cost: 15, next: "mitigated", feedback: "Pods survive longer, but the bot still hammers the service, so p99 stays bad and you had to reschedule bigger pods at 3 AM. It is better than nothing, but not the best lever." },
+                  { label: "Raise the memory limit to 16Gi and do an emergency deploy.", cost: 15, next: "mitigated", feedback: "Pods survive longer, but the bot still hammers the service, so p99 stays bad and you had to reschedule bigger pods in the middle of an incident. It is better than nothing, but not the best lever." },
                   { label: "It is a client problem. Go back to sleep.", cost: 40, next: "mitigated", feedback: "Other users, including the ORES extension on the wikis, got errors for 2 more hours until someone else woke up. The SLO belongs to you, whoever causes the load." },
                 ],
               },

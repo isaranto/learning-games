@@ -27,6 +27,8 @@
   ];
 
   const ICONS = window.LL_ICONS || { icon: () => "", iconBody: () => "" };
+  const BRAND = window.LL_BRAND || { img: () => "", url: () => "", svgImage: () => "", forUrl: () => null, label: () => "", sisters: [] };
+  const FX = window.LL_FX || { startAmbient() {}, setTint() {}, burst() {}, play() {}, setMuted() {}, isMuted: () => true };
   const REGION_ICONS = { theory: "neural", data: "database", infra: "gpu", liftwing: "helm", boss: "bell" };
   const TYPE_ICONS = { mcq: "list", estimate: "ruler", bug: "bug", order: "steps", incident: "bell" };
   const STACK_ICONS = [
@@ -40,14 +42,6 @@
     ["branch", "Gerrit and Git"],
     ["chart", "Grafana and Prometheus"],
   ];
-  const WIKI_ICONS = [
-    ["book", "Wikipedia articles"],
-    ["puzzle", "The wikis"],
-    ["pencil", "Edits"],
-    ["diff", "Diffs"],
-    ["history", "Revision history"],
-    ["graph", "Wikidata"],
-  ];
 
   // One visual theme per chapter, by chapter position. A content pack can set "icon" to override the icon.
   const CHAPTER_THEMES = [
@@ -59,6 +53,16 @@
     { id: "space", icon: "telescope", tint: "var(--theory)", props: ["telescope", "robot", "search", "graph", "book", "puzzle"] },
   ];
   const PROP_POSITIONS = [[60, 70], [940, 70], [42, 320], [958, 320], [60, 586], [962, 588]];
+  // Wikimedia project logos that float over each chapter map, like landmarks.
+  const CHAPTER_LANDMARKS = [
+    ["wikipedia", "wikidata", "commons"],
+    ["mediawiki", "wikitech", "wiktionary"],
+    ["wikidata", "wikisource", "wikiquote"],
+    ["commons", "wikibooks", "wikivoyage"],
+    ["wikitech", "meta", "wikiversity"],
+    ["wikipedia", "wikispecies", "wikidata"],
+  ];
+  const LANDMARK_POSITIONS = [[140, 300], [860, 300], [360, 566]];
 
   function chapterTheme(chapterIndex) {
     return CHAPTER_THEMES[chapterIndex % CHAPTER_THEMES.length];
@@ -92,7 +96,7 @@
 
   function portraitFor(who) {
     if (PORTRAITS[who]) return PORTRAITS[who];
-    if (who === "SYSTEM") return ICONS.icon("terminal");
+    if (who === "SYSTEM") return BRAND.img("wikitech", "portrait-logo", "") || ICONS.icon("terminal");
     return esc(who[0]);
   }
 
@@ -122,7 +126,7 @@
     "overconfident": { icon: "🫠", title: "Dunning–Kruger", desc: "Lose a ×3 bet." },
     "streak-7": { icon: "🔥", title: "Converged", desc: "Answer 7 in a row correctly." },
     "zero-downtime": { icon: "🛡️", title: "Zero Downtime", desc: "Finish an incident with ≥ 80% error budget left." },
-    "chapter-1": { icon: "📟", title: "Pager Holder", desc: "Finish Chapter 1." },
+    "chapter-1": { icon: "🧯", title: "First Responder", desc: "Finish Chapter 1." },
     "chapter-3": { icon: "🧭", title: "Halfway Down", desc: "Finish Chapter 3." },
     "global-minimum": { icon: "🏔️", title: "Global Minimum", desc: "Finish every chapter." },
   };
@@ -150,17 +154,6 @@
   const LOGOMARK = `<svg class="logomark" viewBox="0 0 32 32" aria-hidden="true">
       <path class="logomark-curve" d="M3 5 C 7 27, 12 27, 16 19 S 24 9, 29 26" />
       <circle class="logomark-dot" cx="11.6" cy="23.4" r="3.2" />
-    </svg>`;
-
-  const HERO_ART = `<svg class="hero-art" viewBox="0 0 640 210" aria-hidden="true">
-      <path class="hero-contour" d="M0,95 C110,95 150,200 260,200 S400,110 470,130 S580,190 640,170" />
-      <path class="hero-contour" d="M0,70 C110,70 160,185 260,185 S395,85 470,108 S585,170 640,150" />
-      <path class="hero-curve" d="M0,40 C110,40 165,170 260,168 S390,60 470,85 S590,150 640,128" />
-      <circle class="hero-step" cx="48" cy="43" r="5" /><circle class="hero-step" cx="118" cy="72" r="5" />
-      <circle class="hero-step" cx="170" cy="121" r="5" /><circle class="hero-step" cx="214" cy="155" r="5" />
-      <circle class="hero-here" cx="258" cy="168" r="9" />
-      <path class="hero-arrow" d="M58,46 L108,68 M128,80 L162,112 M178,130 L206,149 M222,160 L246,166" />
-      <text class="hero-label" x="278" y="196">you are here (local minimum?)</text>
     </svg>`;
 
   const app = document.getElementById("app");
@@ -358,7 +351,9 @@
     card.classList.add("flash-" + kind);
   }
 
-  const CONFETTI_COLORS = ["var(--theory)", "var(--data)", "var(--infra)", "var(--liftwing)", "var(--color-gold)"];
+  // The three Wikimedia logo colors, the track colors and gold.
+  const CONFETTI_COLORS = ["#990000", "#339966", "#006699", "var(--theory)", "var(--infra)", "var(--color-gold)"];
+  const CONFETTI_LOGOS = ["wikipedia", "wikimedia", "wikidata", "commons", "mediawiki"];
 
   function confetti(pieceCount) {
     if (prefersReducedMotion()) return;
@@ -373,11 +368,23 @@
       const duration = 1.6 + Math.random() * 1.2;
       const spin = (Math.random() - 0.5) * 1440;
       const color = CONFETTI_COLORS[i % CONFETTI_COLORS.length];
-      html += `<i style="left:${left}%;--drift:${drift}px;--spin:${spin}deg;background:${color};animation-delay:${delay}s;animation-duration:${duration}s"></i>`;
+      // Every eighth piece is a small Wikimedia logo.
+      if (i % 8 === 7 && BRAND.url("wikipedia")) {
+        const logo = CONFETTI_LOGOS[(i >> 3) % CONFETTI_LOGOS.length];
+        html += `<img class="confetti-logo" src="${BRAND.url(logo)}" alt="" style="left:${left}%;--drift:${drift}px;--spin:${spin / 3}deg;animation-delay:${delay}s;animation-duration:${duration + 0.6}s" />`;
+      } else html += `<i style="left:${left}%;--drift:${drift}px;--spin:${spin}deg;background:${color};animation-delay:${delay}s;animation-duration:${duration}s"></i>`;
     }
     layer.innerHTML = html;
     document.body.appendChild(layer);
     setTimeout(() => layer.remove(), 3400);
+  }
+
+  // A "source" line. Wikimedia sites show their logo; other sites show a book icon.
+  function sourceHtml(source) {
+    if (!source) return "";
+    const logo = BRAND.forUrl(source.url);
+    const mark = logo ? BRAND.img(logo, "source-logo", "") : ICONS.icon("book", "source-icon");
+    return `<p class="source">${mark}<span><span class="source-label">${logo ? esc(BRAND.label(logo)) : "Read more"}</span><a href="${esc(source.url)}" target="_blank" rel="noopener noreferrer">${esc(source.title)}</a></span></p>`;
   }
 
   function streakHtml(streak) {
@@ -390,6 +397,7 @@
     state.achievements[id] = new Date().toISOString().slice(0, 10);
     const achievement = ACHIEVEMENTS[id];
     toast(`<span class="toast-icon">${achievement.icon}</span><div><b>Achievement: ${esc(achievement.title)}</b><br>${esc(achievement.desc)}</div>`, "gold");
+    FX.play("unlock");
     saveState();
   }
 
@@ -409,15 +417,17 @@
       const isSystem = line.who === "SYSTEM";
       overlay.innerHTML = `
         <div class="dialog ${isSystem ? "system" : ""}" role="dialog" aria-live="polite">
-          <div class="portrait ${PORTRAITS[line.who] ? "illustrated" : ""}" aria-hidden="true">${portraitFor(line.who)}</div>
+          <div class="portrait ${PORTRAITS[line.who] || isSystem ? "illustrated" : ""}" aria-hidden="true">${portraitFor(line.who)}</div>
           <div class="dialog-body">
-            <div class="speaker">${esc(line.who)}</div>
+            <div class="speaker">${isSystem ? "Wikitech · system" : esc(line.who)}${isSystem ? "" : '<span class="speaker-role">ML team lead</span>'}</div>
+            <div class="dialog-progress" aria-hidden="true">${lines.map((_, i) => `<i class="${i <= index ? "on" : ""}"></i>`).join("")}</div>
             <p>${md(line.text)}</p>
             <button class="btn small dialog-next">${index < lines.length - 1 ? "Next" : "Continue"} <kbd>Enter</kbd></button>
           </div>
         </div>`;
-      overlay.classList.add("open");
+      overlay.classList.add("open", "story");
       overlay.onclick = null;
+      FX.play("click");
       overlay.querySelector(".dialog-next").focus();
       overlay.querySelector(".dialog-next").onclick = advance;
       startTyping(overlay.querySelector(".dialog-body p"));
@@ -458,7 +468,7 @@
       if (typing) return typing.finish();
       index++;
       if (index < lines.length) return show();
-      overlay.classList.remove("open");
+      overlay.classList.remove("open", "story");
       overlay.innerHTML = "";
       dialogKeyHandler = null;
       onDone();
@@ -480,14 +490,17 @@
     return `
       <header class="hud">
         <button class="brand" data-action="map" title="World map">${LOGOMARK}<span>Loss Landscape</span></button>
+        <span class="hud-org" title="Wikimedia Machine Learning">${BRAND.img("wikimedia", "hud-org-logo", "")}<span>Wikimedia ML</span></span>
         <div class="hud-rank">
+          <span class="rank-badge" aria-hidden="true">${RANKS.findIndex((r) => r.title === rank.title) + 1}</span>
           <span class="rank-title">${esc(rank.title)}</span>
           <div class="xpbar" title="${xp} XP${rank.next ? " · next rank at " + rank.next.xp : ""}"><div style="width:${Math.round(rank.progress * 100)}%"></div></div>
           <span class="xp-num">${xp} XP</span>
         </div>
         <div class="hud-streak" title="Current streak (best ${state.bestStreak})" aria-label="Streak ${state.streak}">${streakHtml(state.streak)}</div>
         ${dojoScenarios.length ? `<button class="btn ghost small" data-action="dojo">${ICONS.icon("terminal")}<span class="hud-label">Debug Dojo</span></button>` : ""}
-        <button class="btn ghost small" data-action="profile">Profile</button>
+        <button class="btn ghost small" data-action="profile">${ICONS.icon("chart")}<span class="hud-label">Profile</span></button>
+        ${soundButton()}
         ${themeButton()}
       </header>`;
   }
@@ -497,8 +510,20 @@
     return `<button class="btn ghost small icon-only" data-action="theme" title="${theme.label} (click to change)" aria-label="${theme.label} (click to change)">${theme.icon}</button>`;
   }
 
+  function soundButton() {
+    const off = FX.isMuted();
+    return `<button class="btn ghost small icon-only" data-action="sound" title="Sound ${off ? "off" : "on"} (click to change)" aria-label="Sound ${off ? "off" : "on"}" aria-pressed="${!off}">${off ? "🔇" : "🔊"}</button>`;
+  }
+
+  function toggleSound() {
+    FX.setMuted(!FX.isMuted());
+    app.querySelectorAll('[data-action="sound"]').forEach((el) => (el.outerHTML = soundButton()));
+    app.querySelectorAll('[data-action="sound"]').forEach((el) => (el.onclick = toggleSound));
+  }
+
   function bindHud() {
     app.querySelectorAll('[data-action="theme"]').forEach((el) => (el.onclick = cycleTheme));
+    app.querySelectorAll('[data-action="sound"]').forEach((el) => (el.onclick = toggleSound));
     app.querySelectorAll('[data-action="map"]').forEach((el) => (el.onclick = () => confirmLeave(renderMap)));
     app.querySelectorAll('[data-action="profile"]').forEach((el) => (el.onclick = renderProfile));
     app.querySelectorAll('[data-action="dojo"]').forEach((el) => (el.onclick = () => confirmLeave(renderDojo)));
@@ -514,7 +539,70 @@
 
   // ---------------------------------------------------------------- title
 
+  // The title hero: a loss surface in perspective. A ball rolls down to the
+  // global minimum, where the Wikipedia globe sits with the sister projects in orbit.
+  function heroScene() {
+    const loss = (x) => 0.92 - 0.78 * Math.exp(-(((x - 400) / 115) ** 2)) - 0.3 * Math.exp(-(((x - 655) / 50) ** 2)) + 0.04 * Math.sin(x / 37);
+    const frontY = (x) => 300 - loss(x) * 230;
+    const line = (fn, from, to) => {
+      let d = "";
+      for (let x = from; x <= to; x += 8) d += `${d ? "L" : "M"}${x},${fn(x).toFixed(1)} `;
+      return d.trim();
+    };
+    const rows = Array.from({ length: 9 }, (_, i) => {
+      const r = i + 1;
+      const d = line((x) => 300 - r * 15 - loss(x + r * 9) * 230 * (1 - r * 0.075), 0, 800);
+      return `<path class="hero-row" d="${d}" style="opacity:${(0.55 - r * 0.05).toFixed(2)}"/>`;
+    }).join("");
+    const front = line(frontY, 0, 800);
+    const descent = line(frontY, 40, 360);
+    const globeX = 400;
+    const globeY = frontY(globeX) - 36;
+    const random = seededRandom(4242);
+    const stars = Array.from({ length: 46 }, () => `<circle class="hero-star" cx="${Math.round(random() * 800)}" cy="${Math.round(random() * 150)}" r="${(0.5 + random() * 1.3).toFixed(1)}" style="animation-delay:${(random() * 4).toFixed(1)}s"/>`).join("");
+    const orbitPath = `M${globeX},${globeY + 60} A190,60 0 1,1 ${globeX},${globeY - 60} A190,60 0 1,1 ${globeX},${globeY + 60}`;
+    const sisters = BRAND.sisters.slice(0, 8);
+    const orbit = sisters
+      .map((name, i) => {
+        const begin = -((i / sisters.length) * 36).toFixed(2);
+        return `<g class="orbit-item"><circle class="orbit-disc" r="21"/>${BRAND.svgImage(name, 0, 0, 28, "orbit-logo")}
+          <animateMotion dur="36s" repeatCount="indefinite" begin="${begin}s" path="${orbitPath}"/>
+          <animate attributeName="opacity" dur="36s" repeatCount="indefinite" begin="${begin}s" values="1;0.28;1" keyTimes="0;0.5;1"/></g>`;
+      })
+      .join("");
+    return `<svg class="hero-scene" viewBox="0 0 800 340" aria-hidden="true">
+        <defs>
+          <linearGradient id="hero-sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" class="hero-sky-top"/><stop offset="100%" class="hero-sky-bottom"/></linearGradient>
+          <linearGradient id="hero-stroke" x1="0" x2="1"><stop offset="0%" stop-color="#990000"/><stop offset="45%" stop-color="#006699"/><stop offset="100%" stop-color="#339966"/></linearGradient>
+          <linearGradient id="hero-fill" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" class="hero-fill-top"/><stop offset="100%" class="hero-fill-bottom"/></linearGradient>
+          <radialGradient id="hero-halo"><stop offset="0%" class="halo-in"/><stop offset="100%" class="halo-out"/></radialGradient>
+        </defs>
+        <rect width="800" height="340" fill="url(#hero-sky)"/>
+        <g class="hero-stars">${stars}</g>
+        <g class="hero-rows">${rows}</g>
+        <path d="${front} L800,340 L0,340 Z" fill="url(#hero-fill)"/>
+        <path class="hero-front" d="${front}" stroke="url(#hero-stroke)"/>
+        <path class="hero-descent" d="${descent}"/>
+        <g class="hero-local"><line x1="655" y1="${frontY(655) - 4}" x2="655" y2="${frontY(655) - 34}"/><path d="M655,${frontY(655) - 34} l18,6 -18,6z"/>
+          <text x="${655}" y="${frontY(655) + 22}">local minimum?</text></g>
+        <circle cx="${globeX}" cy="${globeY}" r="96" fill="url(#hero-halo)" class="hero-halo"/>
+        <path class="orbit-ring" d="${orbitPath}"/>
+        ${orbit}
+        <g class="hero-globe">${BRAND.svgImage("wikipedia", globeX, globeY, 72, "")}</g>
+        <text class="hero-min" x="${globeX}" y="${frontY(globeX) + 28}">global minimum</text>
+        <g class="hero-ball"><circle r="7"/><animateMotion dur="5s" repeatCount="indefinite" path="${descent}" keyPoints="0;1;1" keyTimes="0;0.72;1" calcMode="spline" keySplines="0.55 0 0.45 1;0 0 1 1"/></g>
+      </svg>`;
+  }
+
+  const FEATURES = [
+    ["globe", "var(--liftwing)", "Six worlds", "Clear theory, data, infra and Lift Wing regions, then beat the incident boss."],
+    ["scales", "var(--theory)", "Bet on yourself", "Wager ×1, ×2 or ×3 on each answer. Calibration is a skill too."],
+    ["bell", "var(--boss)", "Own the incident", "An alert fires and the service is yours. The error budget burns while you think."],
+    ["terminal", "var(--data)", "Debug Dojo", "A simulated shell: kubectl, helmfile, curl and Kafka on broken services."],
+  ];
+
   function renderTitle() {
+    FX.setTint("var(--liftwing)");
     keyHandler = (event) => {
       if (event.key === "Enter") {
         event.preventDefault();
@@ -522,33 +610,42 @@
       }
     };
     app.innerHTML = `
-      <a class="library-link" href="../../index.html">← All games</a>
-      <div class="title-corner">${themeButton()}</div>
+      <div class="title-topbar">
+        <a class="library-link" href="../../index.html">← All games</a>
+        <span class="title-org">${BRAND.img("wikimedia", "title-org-logo", "")}<span>Wikimedia<br><b>Machine Learning</b></span></span>
+        <span class="title-corner">${soundButton()}${themeButton()}</span>
+      </div>
       <main class="title-screen">
-        ${HERO_ART}
+        <div class="hero-frame">${heroScene()}</div>
+        <p class="title-eyebrow">A learning game for ML engineers</p>
         <h1 class="title-name">Loss Landscape</h1>
-        <p class="tagline">A game for ML engineers. From attention math to a 3 AM Lift Wing page.</p>
-        <div class="icon-strip" aria-label="Topics">
-          <span class="strip-group">${STACK_ICONS.map(([name, label]) => `<span class="strip-icon" title="${esc(label)}">${ICONS.icon(name)}</span>`).join("")}</span>
-          <span class="strip-sep" aria-hidden="true"></span>
-          <span class="strip-group wiki">${WIKI_ICONS.map(([name, label]) => `<span class="strip-icon" title="${esc(label)}">${ICONS.icon(name)}</span>`).join("")}</span>
-        </div>
-        <h2 class="howto-title">How to play</h2>
-        <ul class="howto">
-          <li><b>Map:</b> clear four regions (theory, data, infra, Lift Wing) in any order, then face the boss.</li>
-          <li><b>Bet on yourself:</b> wager ×1, ×2 or ×3 on each answer. Calibration is a skill too.</li>
-          <li><b>Formats:</b> multiple choice, Fermi estimates, spot-the-bug, ordering, and live incident sims.</li>
-          <li><b>Keyboard:</b> <kbd>1</kbd>–<kbd>4</kbd> answer · <kbd>W</kbd> change bet · <kbd>Enter</kbd> continue.</li>
-        </ul>
+        <p class="tagline">From attention math to your first Lift Wing incident. Descend the landscape that keeps Wikipedia's models running.</p>
         <div class="title-actions">
-          <button class="btn primary" id="start">${state.started ? "Continue" : "Start"} <kbd>Enter</kbd></button>
+          <button class="btn primary hero-cta" id="start">${state.started ? "Continue your descent" : "Start the descent"} <kbd>Enter</kbd></button>
           ${dojoScenarios.length ? `<button class="btn" id="title-dojo">${ICONS.icon("terminal")} Debug Dojo</button>` : ""}
           ${state.started ? '<button class="btn ghost" id="reset">New game</button>' : ""}
         </div>
-        <p class="fineprint">Progress stays in this browser (localStorage). Nothing is sent anywhere.</p>
+        <ul class="features">${FEATURES.map(([icon, color, title, text], i) => `
+          <li class="feature-card" style="--node-color:${color};animation-delay:${0.15 + i * 0.08}s">
+            <span class="feature-icon">${ICONS.icon(icon)}</span><b>${title}</b><span>${text}</span></li>`).join("")}
+        </ul>
+        <section class="territory" aria-label="Topics">
+          <h2 class="territory-title">Your territory</h2>
+          <div class="territory-row">
+            <span class="strip-group">${STACK_ICONS.map(([name, label]) => `<span class="strip-icon" title="${esc(label)}">${ICONS.icon(name)}</span>`).join("")}</span>
+            <span class="strip-sep" aria-hidden="true"></span>
+            <span class="strip-group logos">${["wikipedia", ...BRAND.sisters].map((name) => `<span class="strip-logo" title="${esc(BRAND.label(name))}">${BRAND.img(name, "", BRAND.label(name))}</span>`).join("")}</span>
+          </div>
+          <p class="keys"><kbd>1</kbd>–<kbd>4</kbd> answer · <kbd>W</kbd> change bet · <kbd>Enter</kbd> continue</p>
+        </section>
+        <p class="fineprint">Progress stays in this browser (localStorage). Nothing is sent anywhere.<br>
+          Wikipedia, Wikimedia and the project logos are trademarks of the Wikimedia Foundation. This is not an official Wikimedia product.</p>
       </main>`;
+    const scene = app.querySelector(".hero-scene");
+    if (scene && typeof scene.pauseAnimations === "function" && prefersReducedMotion()) scene.pauseAnimations();
     document.getElementById("start").onclick = startGame;
     app.querySelectorAll('[data-action="theme"]').forEach((el) => (el.onclick = cycleTheme));
+    app.querySelectorAll('[data-action="sound"]').forEach((el) => (el.onclick = toggleSound));
     const resetButton = document.getElementById("reset");
     if (resetButton) resetButton.onclick = resetProgress;
     const dojoButton = document.getElementById("title-dojo");
@@ -667,6 +764,33 @@
       .join("");
   }
 
+  // Wikimedia logos that float over the map like landmarks, each on a soft halo.
+  function mapLandmarks(chapterIndex) {
+    const names = CHAPTER_LANDMARKS[chapterIndex % CHAPTER_LANDMARKS.length];
+    return names
+      .map((name, i) => {
+        const [x, y] = LANDMARK_POSITIONS[i];
+        return `<g class="landmark" style="animation-delay:${(i * -1.7).toFixed(1)}s"><title>${esc(BRAND.label(name))}</title>
+          <ellipse class="landmark-shadow" cx="${x}" cy="${y + 34}" rx="20" ry="5"/>
+          <circle class="landmark-halo" cx="${x}" cy="${y}" r="26"/>${BRAND.svgImage(name, x, y, 34, "landmark-logo")}</g>`;
+      })
+      .join("");
+  }
+
+  // Slow clouds that drift across the map.
+  function mapClouds(theme) {
+    if (theme.id === "space") return "";
+    const cloud = (x, y, scale, duration, delay) => `<g class="cloud" style="animation-duration:${duration}s;animation-delay:${delay}s">
+        <g transform="translate(${x},${y}) scale(${scale})"><path d="M0,20 a18,18 0 0 1 30,-14 a24,24 0 0 1 44,4 a16,16 0 0 1 14,24 h-82 a12,12 0 0 1 -6,-14z"/></g></g>`;
+    return cloud(-120, 80, 1.1, 90, -10) + cloud(-120, 210, 0.8, 120, -70) + cloud(-120, 470, 0.9, 105, -40);
+  }
+
+  // The level the player should do next: the first open region, then the boss.
+  function nextLevel(chapter) {
+    const open = chapter.levels.filter((level) => isUnlocked(level) && !isPassed(level.id));
+    return open.find((level) => !level.boss) || open[0] || null;
+  }
+
   function chapterTabs(activeIndex) {
     return chapters
       .map((chapter, index) => {
@@ -708,6 +832,13 @@
       regionLevels.map((level) => pathLine(level.pos, bossLevel.pos, isPassed(level.id), isPassed(bossLevel.id) && REGIONS.boss.color)).join("") +
       (chapter.teaser ? pathLine(bossLevel.pos, teaserPos, isPassed(bossLevel.id)) : "");
     const theme = chapterTheme(chapterIndex);
+    FX.setTint(theme.tint);
+    const suggested = nextLevel(chapter);
+    const marker = suggested
+      ? `<g class="you-are-here" transform="translate(${suggested.pos.x + (suggested.boss ? 42 : 34) + 4},${suggested.pos.y - (suggested.boss ? 42 : 34) - 6})">
+          <g class="yah-bob"><path class="yah-pin" d="M0,14 L-9,0 A11,11 0 1 1 9,0 Z"/>${BRAND.svgImage("wikipedia", 0, -6, 16, "")}</g>
+          <ellipse class="yah-shadow" cx="0" cy="22" rx="8" ry="2.5"/></g>`
+      : "";
 
     const nodes = chapter.levels
       .map((level) => {
@@ -720,8 +851,10 @@
         return `
           <g class="node ${statusClass} ${level.boss ? "boss" : ""}" data-level="${level.id}" tabindex="${unlocked ? 0 : -1}" role="button"
              aria-label="${esc(level.title)}${unlocked ? "" : " (locked)"}" style="--node-color:${REGIONS[level.region].color}">
+            <circle class="node-aura" cx="${level.pos.x}" cy="${level.pos.y}" r="${radius + 22}" />
             <circle class="node-ring" cx="${level.pos.x}" cy="${level.pos.y}" r="${radius + 8}" />
             <circle class="node-core" cx="${level.pos.x}" cy="${level.pos.y}" r="${radius}" />
+            <circle class="node-shine" cx="${level.pos.x}" cy="${level.pos.y}" r="${radius - 4}" />
             ${svgIcon(iconName, level.pos.x, level.pos.y, level.boss ? 38 : 30, "node-icon")}
             <text class="node-title" x="${level.pos.x}" y="${level.pos.y + radius + 26}">${esc(level.title)}</text>
             <text class="node-stars" x="${level.pos.x}" y="${level.pos.y + radius + 45}">${unlocked ? starsText(stars) : "clear all 4 regions"}</text>
@@ -752,28 +885,34 @@
 
     app.innerHTML = `
       ${hud()}
-      <main class="map-screen">
+      <main class="map-screen" style="--tint:${theme.tint}">
         <section class="map-wrap">
           <nav class="chapter-tabs" aria-label="Chapters">${chapterTabs(chapterIndex)}</nav>
-          <h1 class="chapter-title">${ICONS.icon(chapterIcon(chapterIndex), "title-icon")}${esc(chapter.title)} <span class="chapter-progress">${chapter.levels.filter((l) => isPassed(l.id)).length} of ${chapter.levels.length} cleared</span></h1>
+          <h1 class="chapter-title"><span class="chapter-eyebrow">Chapter ${chapterIndex + 1} of ${chapters.length}</span>${ICONS.icon(chapterIcon(chapterIndex), "title-icon")}${esc(chapter.title.replace(/^Chapter \d+\s*[—-]\s*/, ""))} <span class="chapter-progress">${chapter.levels.filter((l) => isPassed(l.id)).length} of ${chapter.levels.length} cleared</span></h1>
           <svg class="map theme-${theme.id}" viewBox="0 0 1000 600" role="img" aria-label="World map of ${esc(chapter.title)}" style="--tint:${theme.tint}">
             <defs>
               ${gradients}
               <pattern id="grid" width="40" height="40" patternUnits="userSpaceOnUse"><path d="M40 0H0V40" class="gridline"/></pattern>
               <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" class="sky-top"/><stop offset="100%" class="sky-bottom"/></linearGradient>
+              <radialGradient id="shine" cx="35%" cy="30%" r="70%"><stop offset="0%" stop-color="#fff" stop-opacity=".55"/><stop offset="60%" stop-color="#fff" stop-opacity="0"/></radialGradient>
+              <radialGradient id="vignette" r="75%"><stop offset="60%" stop-color="#000" stop-opacity="0"/><stop offset="100%" stop-color="#000" class="vignette-edge"/></radialGradient>
             </defs>
             <rect width="1000" height="600" fill="url(#sky)" />
             <rect width="1000" height="600" fill="url(#grid)" />
             <g class="backdrop">${mapBackdrop(theme)}</g>
             <g class="props">${mapProps(theme)}</g>
+            <g class="clouds">${mapClouds(theme)}</g>
             ${blobs}
             ${trails}
-            <g class="hq"><circle cx="${headquarters.x}" cy="${headquarters.y}" r="17"/>${svgIcon("puzzle", headquarters.x, headquarters.y, 20, "hq-icon")}<text x="${headquarters.x + 26}" y="${headquarters.y + 5}">ML team HQ</text></g>
+            <g class="landmarks">${mapLandmarks(chapterIndex)}</g>
+            <g class="hq"><circle cx="${headquarters.x}" cy="${headquarters.y}" r="22"/>${BRAND.svgImage("wikimedia", headquarters.x, headquarters.y, 30, "hq-logo")}<text x="${headquarters.x + 32}" y="${headquarters.y + 5}">ML team HQ</text></g>
             ${chapter.teaser ? `<g class="teaser ${isChapterDone(chapter) ? "ready" : ""}" ${isChapterDone(chapter) && chapters[chapterIndex + 1] ? `data-chapter="${chapterIndex + 1}" role="button" tabindex="0"` : ""}>
               <circle cx="${teaserPos.x}" cy="${teaserPos.y}" r="22"/><text class="node-glyph" x="${teaserPos.x}" y="${teaserPos.y + 1}">${isChapterDone(chapter) ? "→" : "?"}</text>
               <text class="teaser-title" x="${teaserPos.x + 34}" y="${teaserPos.y - 2}">${esc(chapter.teaser.title)}</text>
               <text class="teaser-text" x="${teaserPos.x + 34}" y="${teaserPos.y + 16}">${isChapterDone(chapter) ? "Unlocked. Click to travel." : esc(chapter.teaser.text)}</text></g>` : ""}
             ${nodes}
+            ${marker}
+            <rect class="vignette" width="1000" height="600" fill="url(#vignette)" pointer-events="none"/>
           </svg>
         </section>
         <aside class="quest-log">
@@ -796,7 +935,10 @@
     app.querySelectorAll("[data-level]").forEach((el) => {
       const level = levelLookup[el.dataset.level].level;
       if (!isUnlocked(level)) return;
-      el.onclick = () => openLevel(level.id);
+      el.onclick = () => {
+        FX.play("open");
+        openLevel(level.id);
+      };
       el.onkeydown = (event) => {
         if (event.key === "Enter" || event.key === " ") {
           event.preventDefault();
@@ -871,12 +1013,14 @@
         </div>`
       : "";
 
+    FX.setTint(REGIONS[level.region].color);
     app.innerHTML = `
       ${hud()}
       <main class="level-screen" style="--node-color:${REGIONS[level.region].color}">
         <div class="level-head">
           <button class="btn ghost small" data-action="map">← Map</button>
-          <h1>${esc(level.title)}</h1>
+          <span class="level-emblem" aria-hidden="true">${level.region === "liftwing" ? BRAND.img("wikimedia", "", "") : ICONS.icon(REGION_ICONS[level.region])}</span>
+          <div class="level-titles"><span class="level-region">${esc(REGIONS[level.region].name)} · ${esc(REGIONS[level.region].track)}</span><h1>${esc(level.title)}</h1></div>
           <div class="pips">${pips}</div>
           <div class="run-xp">${run.xp >= 0 ? "+" : ""}${run.xp} XP</div>
         </div>
@@ -1106,7 +1250,7 @@
 
   function incidentStartClock(challenge) {
     const match = /\b(\d{1,2}):(\d{2})\b/.exec(challenge.steps[challenge.start].text);
-    return match ? Number(match[1]) * 60 + Number(match[2]) : 3 * 60 + 12;
+    return match ? Number(match[1]) * 60 + Number(match[2]) : 14 * 60 + 12;
   }
 
   function clockText(totalMinutes) {
@@ -1193,7 +1337,7 @@
     body.innerHTML = `
       <div class="pager" role="alertdialog" aria-labelledby="pager-title">
         <div class="pager-device">
-          <div class="pager-top"><span class="pager-led" aria-hidden="true"></span>PAGE · ${clockText(incident.startClock)} · on-call: you</div>
+          <div class="pager-top"><span class="pager-led" aria-hidden="true"></span>ALERT · ${clockText(incident.startClock)} · incident owner: you</div>
           <h2 id="pager-title" class="pager-title">${esc(headline)}</h2>
           ${details ? `<dl class="pager-details">${details}</dl>` : ""}
           <div class="pager-meta">Error budget left: <b>${incident.budget}%</b>. Every action costs time. Every bad action costs budget.</div>
@@ -1206,6 +1350,7 @@
     };
     body.querySelector("#ack").onclick = ack;
     body.querySelector("#ack").focus({ preventScroll: true });
+    FX.play("page");
     keyHandler = (event) => {
       if (event.key === "Enter") {
         event.preventDefault();
@@ -1265,6 +1410,7 @@
     incident.minutes += 3 + Math.round(choice.cost / 3);
     const severity = choice.cost <= 5 ? "good" : choice.cost <= 15 ? "meh" : "bad";
     incident.lastSeverity = severity;
+    if (choice.next !== "end") FX.play(severity === "good" ? "select" : severity === "meh" ? "partial" : "wrong");
     incident.log.push(
       `<div class="t-narr">${md(step.text)}</div>` +
         terminalHtml(step.terminal) +
@@ -1354,6 +1500,11 @@
     }
     const verdictKind = fraction >= 1 ? "good" : fraction > 0 ? "part" : "bad";
     flashCard(verdictKind);
+    FX.play(fraction >= 1 ? "correct" : fraction > 0 ? "partial" : "wrong");
+    if (fraction >= 1) {
+      const hit = app.querySelector(".option.correct, .code-line.correct, .logscale .truth, .incident-dot") || app.querySelector(".console");
+      FX.burst(hit, { count: wagered ? 12 + wager * 6 : 22 });
+    }
     if (xpDelta !== 0) floatChip(signedXp(xpDelta), xpDelta > 0 ? "good" : "bad");
     if (fraction >= 1 && [3, 5, 7, 10, 15, 20].includes(state.streak)) {
       toast(`<span class="toast-icon">🔥</span><div><b>${state.streak} in a row</b><br>Combo bonus ×${(1 + Math.min(state.streak, MAX_COMBO_STEPS) * COMBO_STEP_BONUS).toFixed(1)} on the next answer.</div>`, "gold");
@@ -1371,7 +1522,7 @@
           <span class="xp-delta"><span class="xp-count">${signedXp(0)}</span>${wagered ? ` · bet ×${wager}` : ""}${comboNote}</span>
         </div>
         <p>${md(challenge.explain)}</p>
-        ${challenge.source ? `<p class="source">📖 <a href="${esc(challenge.source.url)}" target="_blank" rel="noopener noreferrer">${esc(challenge.source.title)}</a></p>` : ""}
+        ${sourceHtml(challenge.source)}
         <button class="btn primary" id="next">${isLast ? "Finish level" : "Next"} <kbd>Enter</kbd></button>
       </div>`;
     animateCount(document.querySelector(".xp-count"), 0, xpDelta, signedXp, 700);
@@ -1429,6 +1580,8 @@
       app.innerHTML = `
         ${hud()}
         <main class="results-screen" style="--node-color:${REGIONS[level.region].color}">
+          <div class="results-emblem ${stars ? "won" : ""}" aria-hidden="true"><span class="rays"></span>${BRAND.img(stars ? "wikipedia" : "wikimedia", "", "")}</div>
+          <p class="level-region">${esc(REGIONS[level.region].name)}</p>
           <h1>${esc(level.title)}</h1>
           <div class="big-stars ${stars ? "" : "fail"}" aria-label="${stars} of 3 stars">${[0, 1, 2].map((i) => `<span class="${i < stars ? "star-on" : "star-off"}" style="animation-delay:${0.25 + i * 0.35}s">${i < stars ? "★" : "☆"}</span>`).join("")}</div>
           <p class="results-summary">${stars ? (chapterDone && level.boss ? `${esc(chapter.title)} complete.` : "Level cleared.") : "Not cleared. You need at least 50% to pass. Read the explanations and try again."}
@@ -1442,6 +1595,9 @@
           </div>
         </main>`;
       bindHud();
+      FX.setTint(stars ? "var(--color-gold)" : REGIONS[level.region].color);
+      FX.play(stars ? "level" : "fail");
+      for (let i = 0; i < stars; i++) setTimeout(() => FX.play("star"), 550 + i * 350);
       animateCount(app.querySelector(".level-xp"), 0, levelXp, String, 900);
       if (stars === 3 || (chapterDone && level.boss && stars >= 1)) setTimeout(() => confetti(level.boss ? 140 : 80), 900);
       if (rankAfter !== rankBefore) {
@@ -1481,6 +1637,7 @@
   }
 
   function renderDojo() {
+    FX.setTint("var(--data)");
     run = null;
     dojoRun = null;
     keyHandler = null;
@@ -1502,7 +1659,7 @@
     app.innerHTML = `
       ${hud()}
       <main class="dojo-screen">
-        <h1 class="chapter-title">${ICONS.icon("terminal", "title-icon")}Debug Dojo</h1>
+        <h1 class="chapter-title"><span class="chapter-eyebrow">${BRAND.img("wikitech", "eyebrow-logo", "")} Runbooks from Wikitech</span>${ICONS.icon("terminal", "title-icon")}Debug Dojo</h1>
         <p class="dojo-intro">Each scenario drops you on a deployment host with a broken service. Type commands, read the output, fix the config, and verify. Type <code>help</code> to see what works. Destructive commands burn error budget. Hints cost XP.</p>
         <div class="dojo-grid">${cards}</div>
       </main>`;
@@ -1906,6 +2063,7 @@
       saveState();
       const rankAfter = rankInfo(totalXp()).title;
       confetti(stars === 3 ? 120 : 60);
+      FX.play("level");
       if (rankAfter !== rankBefore) toast(`<span class="toast-icon">🎓</span><div><b>Promoted to ${esc(rankAfter)}</b><br>${totalXp()} XP in total.</div>`, "gold");
       shellPrint(`<div class="t-final">✔ Service healthy. Solved in ${dojoRun.commandCount} commands with ${dojoRun.budget}% budget left.</div>`);
     } else if (outcome === "breached") {
@@ -1926,7 +2084,7 @@
           <div class="big-stars ${stars ? "" : "fail"}" aria-label="${stars} of 3 stars">${[0, 1, 2].map((i) => `<span class="${i < stars ? "star-on" : "star-off"}" style="animation-delay:${0.2 + i * 0.3}s">${i < stars ? "★" : "☆"}</span>`).join("")}</div>
           <p><b>${outcome === "solved" ? `+${xp} XP` : outcome === "breached" ? "SLO breached" : "Solution shown"}</b> · ${dojoRun.commandCount} commands · ${dojoRun.hintsUsed} hints · ${dojoRun.budget}% budget</p>
           <div class="feedback ${outcome === "solved" ? "good" : "bad"}"><p>${md(scenario.explain)}</p>
-            ${scenario.source ? `<p class="source">📖 <a href="${esc(scenario.source.url)}" target="_blank" rel="noopener noreferrer">${esc(scenario.source.title)}</a></p>` : ""}</div>
+            ${sourceHtml(scenario.source)}</div>
           <div class="title-actions"><button class="btn primary" id="dojo-back">Back to the Dojo</button><button class="btn" id="dojo-retry">Retry</button></div>
         </div>`;
       side.querySelector("#dojo-back").onclick = renderDojo;
@@ -1941,7 +2099,7 @@
     const budgetClass = budget > 66 ? "ok" : budget > 33 ? "meh" : "off";
     const hintsLeft = (scenario.hints || []).length - dojoRun.hintsUsed;
     side.innerHTML = `
-      <section class="dojo-brief"><h2>Ticket</h2><p>${md(scenario.brief)}</p></section>
+      <section class="dojo-brief"><h2>${BRAND.img("wikitech", "ticket-logo", "")}Ticket</h2><p>${md(scenario.brief)}</p></section>
       <section><h2>Objectives</h2><ul class="objectives">${scenario.objectives
         .map((o) => `<li class="${dojoRun.done.has(o.id) ? "done" : ""}"><span class="check" aria-hidden="true">${dojoRun.done.has(o.id) ? "✔" : ""}</span>${md(o.text)}</li>`)
         .join("")}</ul></section>
@@ -2032,7 +2190,8 @@
     overlay.innerHTML = `
       <div class="modal" role="dialog" aria-label="Profile">
         <button class="modal-close" aria-label="Close">✕</button>
-        <h2>${esc(rank.title)} · ${xp} XP</h2>
+        <div class="profile-head">${BRAND.img("wikimedia", "profile-logo", "")}<div><span class="level-region">Wikimedia ML · rank ${RANKS.findIndex((r) => r.title === rank.title) + 1} of ${RANKS.length}</span>
+        <h2>${esc(rank.title)} · ${xp} XP</h2></div></div>
         <p class="muted">${rank.next ? `${rank.next.xp - xp} XP to ${esc(rank.next.title)}` : "Top rank reached."} · Best streak ${state.bestStreak}</p>
         <h3>Chapters</h3>
         <ul class="chapter-summary">${chapters
@@ -2071,6 +2230,8 @@
   }
 
   // ---------------------------------------------------------------- boot
+
+  FX.startAmbient(document.getElementById("ambient"));
 
   if (!chapters.length) {
     app.innerHTML = '<p class="fatal">No content packs found. Check the script tags in index.html.</p>';

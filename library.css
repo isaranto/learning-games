@@ -130,3 +130,36 @@ code { background: var(--background-color-neutral-subtle); border: 1px solid var
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation: none !important; transition: none !important; }
 }
+
+/* ---------- Wikimedia branding */
+body {
+  background:
+    radial-gradient(1000px 600px at 90% -10%, color-mix(in srgb, #006699 14%, transparent), transparent 70%),
+    radial-gradient(800px 500px at -10% 100%, color-mix(in srgb, #339966 10%, transparent), transparent 70%),
+    var(--background-color-neutral-subtle);
+  background-attachment: fixed;
+}
+.lib-header {
+  background: color-mix(in srgb, var(--background-color-base) 80%, transparent);
+  backdrop-filter: blur(14px) saturate(1.4); -webkit-backdrop-filter: blur(14px) saturate(1.4);
+}
+.lib-brand { line-height: 1.1; }
+.lib-brand small { display: block; font: 700 .62rem var(--font-sans); letter-spacing: .16em; text-transform: uppercase; color: var(--color-subtle); }
+img.lib-logo { width: 36px; height: 36px; }
+.lib-hero { position: relative; max-width: none; padding-right: 380px; min-height: 230px; }
+.lib-constellation { position: absolute; right: 40px; top: 24px; width: 340px; height: 210px; }
+.lib-constellation span {
+  position: absolute; display: grid; place-items: center; width: 46px; height: 46px; border-radius: 50%; background: #fff;
+  box-shadow: 0 6px 16px -6px rgba(0, 0, 0, .35); border: 1px solid var(--border-color-muted);
+  left: calc(50% - 23px + cos(calc((var(--i) - 1) * 30deg)) * 148px); top: calc(50% - 23px + sin(calc((var(--i) - 1) * 30deg)) * 80px);
+  animation: lib-bob 6s ease-in-out infinite; animation-delay: calc(var(--i) * -.5s);
+}
+.lib-constellation span:first-child { left: calc(50% - 40px); top: calc(50% - 40px); width: 80px; height: 80px; z-index: 1; animation-duration: 8s; }
+.lib-constellation img { width: 62%; height: 62%; object-fit: contain; }
+@keyframes lib-bob { 50% { transform: translateY(-6px); } }
+.game-card { border-radius: 14px; box-shadow: 0 1px 2px rgba(0, 0, 0, .06), 0 8px 24px -10px rgba(0, 0, 0, .2); }
+.game-card:hover { box-shadow: 0 0 0 1px var(--accent), 0 18px 40px -14px rgba(0, 0, 0, .35); }
+.continue { border-radius: 14px; }
+.cover-halo { fill: color-mix(in srgb, #006699 18%, transparent); }
+.btn.primary { border-radius: 9999px; }
+@media (max-width: 900px) { .lib-hero { padding-right: 0; } .lib-constellation { display: none; } }

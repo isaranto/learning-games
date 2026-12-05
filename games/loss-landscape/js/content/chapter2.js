@@ -10,7 +10,7 @@
     id: "ch2",
     title: "Chapter 2 — Scaling an LLM",
     intro: [
-      { who: "Ada", text: "You survived the pager. Now the team wants bigger models, in more languages, on our own GPUs." },
+      { who: "Ada", text: "You handled your first incident. Now the team wants bigger models, in more languages, on our own GPUs." },
       { who: "Ada", text: "Bigger models break in new ways: compute budgets, data mixtures, memory, and parallelism." },
       { who: "Ada", text: "Clear the four regions. Then you run a real LLM rollout." },
     ],
