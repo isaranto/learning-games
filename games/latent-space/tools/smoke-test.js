@@ -129,6 +129,13 @@ assert.strictEqual(k.x, 1);
   assert.ok(CORE.clueProblem(r, ""));
   assert.strictEqual(CORE.clueProblem(r, "ZQXJ"), null);
 }
+// Every definition hides its own word in the lightning round.
+for (const [word, , def] of context.LS_WORDS) {
+  const prompt = CORE.maskWord(def, word);
+  for (const part of [word, ...word.split(/[\s/-]+/)].filter((p) => p.length >= 3)) {
+    assert.ok(!new RegExp(`\\b${part.replace(/[^A-Z0-9]/g, ".")}`, "i").test(prompt), `${word} shows in its lightning prompt: ${prompt}`);
+  }
+}
 // Lightning questions: 4 distinct options including the answer, and the word is masked.
 {
   const qs = CORE.lightningQuestions(b1.cards, 6, "seed");
@@ -136,7 +143,10 @@ assert.strictEqual(k.x, 1);
   for (const q of qs) {
     assert.strictEqual(new Set(q.options).size, 4);
     assert.ok(q.options.includes(q.answer));
-    assert.ok(q.prompt.includes("_____") || !new RegExp(`\\b${q.answer.split(/[\s/-]/)[0]}`, "i").test(q.def), `${q.answer} is masked`);
+    // The prompt must not show the answer, or any part of it with 3 or more letters.
+    for (const part of [q.answer, ...q.answer.split(/[\s/-]+/)].filter((p) => p.length >= 3)) {
+      assert.ok(!new RegExp(`\\b${part.replace(/[^A-Z0-9]/g, ".")}`, "i").test(q.prompt), `${q.answer} is masked in "${q.prompt}"`);
+    }
   }
 }
 
