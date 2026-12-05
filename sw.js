@@ -7,7 +7,7 @@
 "use strict";
 
 // BEGIN GENERATED (tools/sw-files.js)
-const VERSION = "mlgames-6155522ac5";
+const VERSION = "mlgames-d17eec4f9d";
 const FILES = [
   "./games.js",
   "./games/cache-miss/css/style.css",
@@ -53,6 +53,17 @@ const FILES = [
   "./games/loss-landscape/js/dojo/06-rag-embeddings.js",
   "./games/loss-landscape/js/fx.js",
   "./games/loss-landscape/js/game.js",
+  "./games/token-rush/css/style.css",
+  "./games/token-rush/index.html",
+  "./games/token-rush/js/audio.js",
+  "./games/token-rush/js/engine.js",
+  "./games/token-rush/js/levels.js",
+  "./games/token-rush/js/stages/1-prompt.js",
+  "./games/token-rush/js/stages/2-retrieval.js",
+  "./games/token-rush/js/stages/3-agents.js",
+  "./games/token-rush/js/stages/4-evals.js",
+  "./games/token-rush/js/stages/5-guardrails.js",
+  "./games/token-rush/js/stages/6-serving.js",
   "./index.html",
   "./library.css",
   "./library.js",
