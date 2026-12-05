@@ -80,7 +80,8 @@ CANARY, SHADOW), which makes for better clues.
 index.html
 manifest.webmanifest   app name, colors and icons for installing
 sw.js                  service worker: offline cache
-icons/                 app icons (icon.svg is the source of the PNGs)
+icons/                 app icons: a knowledge globe drawn as a neural network, in
+                       Wikimedia red, green and blue (icon.svg is the source of the PNGs)
 css/style.css
 js/words.js     the deck: [WORD, pack, definition]
 js/core.js      match codes, board generation, rules, lightning questions (no DOM)

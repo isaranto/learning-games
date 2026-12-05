@@ -5,7 +5,7 @@
 // Bump VERSION when the list of files changes; tools/smoke-test.js checks the list.
 "use strict";
 
-const VERSION = "latentspace-v1";
+const VERSION = "latentspace-v2";
 const FILES = [
   "./",
   "./index.html",
