@@ -7,7 +7,7 @@
 "use strict";
 
 // BEGIN GENERATED (tools/sw-files.js)
-const VERSION = "mlgames-057f9d6840";
+const VERSION = "mlgames-0e548415bb";
 const FILES = [
   "./games.js",
   "./games/cache-miss/css/style.css",
@@ -56,7 +56,7 @@ const FILES = [
   "./games/peak-load/css/style.css",
   "./games/peak-load/index.html",
   "./games/peak-load/js/content/manual.js",
-  "./games/peak-load/js/content/shift-1.js",
+  "./games/peak-load/js/content/shifts.js",
   "./games/peak-load/js/engine.js",
   "./games/peak-load/js/sim.js",
   "./games/token-rush/css/style.css",

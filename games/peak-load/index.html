@@ -4,7 +4,7 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>Peak Load</title>
-    <meta name="description" content="A co-op game about serving LLMs: batch requests, keep the prefix cache warm, avoid out-of-memory crashes and shed load in a traffic spike." />
+    <meta name="description" content="A co-op game about serving LLMs: batch requests, keep prefix caches warm, avoid out-of-memory crashes, route to the right model and survive GPU failures. Six shifts and an endless mode." />
     <meta name="theme-color" content="#101418" />
     <link rel="manifest" href="../../manifest.webmanifest" />
     <link rel="apple-touch-icon" href="../../shared/app/apple-touch-icon.png" />
@@ -19,10 +19,11 @@
       <div class="stage-wrap" id="stage-wrap">
         <canvas id="game" width="960" height="544" aria-label="Peak Load game"></canvas>
         <div id="banner" class="banner" hidden></div>
+        <div id="coach" class="coach" hidden></div>
+        <div class="vignette" aria-hidden="true"></div>
         <div id="touch" class="touch" hidden>
           <div class="stick"><div class="knob"></div></div>
-          <button class="tbtn grab" data-touch="grab" aria-label="Grab or drop">Grab</button>
-          <button class="tbtn use" data-touch="use" aria-label="Use">Use</button>
+          <button class="tbtn act" aria-label="Action">ACT</button>
           <button class="tbtn pause" aria-label="Pause">❚❚</button>
         </div>
         <div id="screen" class="screen"></div>
@@ -34,7 +35,7 @@
     <script src="../../shared/pwa.js"></script>
     <!-- Content, then the simulation, then the engine. -->
     <script src="js/content/manual.js"></script>
-    <script src="js/content/shift-1.js"></script>
+    <script src="js/content/shifts.js"></script>
     <script src="../../shared/brand.js"></script>
     <script src="js/sim.js"></script>
     <script src="js/engine.js"></script>

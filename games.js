@@ -157,33 +157,34 @@
       id: "peak-load",
       title: "Peak Load",
       path: "games/peak-load/index.html",
-      tagline: "Run the LLM serving floor on launch day. Solo or co-op.",
+      tagline: "Run the LLM serving floor for a week. Solo or co-op.",
       description:
-        "Carry requests to GPU trays and launch batches. Keep each system prompt's KV cache warm, keep long contexts inside GPU memory, and shed load when a traffic spike hits. A debrief explains what went wrong.",
-      tags: ["LLM serving", "Batching", "KV cache", "Load shedding", "Co-op"],
+        "Carry requests to GPUs and launch batches with one button. Six shifts add one serving concept each: batching, prefix caching, KV memory, load shedding, model routing, continuous batching and GPU failures. Then survive Overload.",
+      tags: ["LLM serving", "Batching", "KV cache", "Routing", "Load shedding", "Co-op"],
       cover: "peak-load",
       accent: "#4dd2ff",
       facts: [
+        ["6", "shifts"],
         ["1–2", "operators"],
-        ["2", "GPUs"],
-        ["4", "concepts"],
+        ["∞", "Overload"],
       ],
       // Read the game's own saved state. Return null when the player has not started.
       progress() {
         const saved = readJson("peakload.v1");
         if (!saved || !saved.started) return null;
-        const records = Object.values(saved.shifts || {});
-        const stars = records.reduce((sum, r) => sum + (r.stars || 0), 0);
-        // 1 shift, 3 stars.
-        const maxStars = 1 * 3;
-        const best = records.reduce((m, r) => Math.max(m, r.goodput || 0), 0);
-        const plays = records.reduce((sum, r) => sum + (r.plays || 0), 0);
+        // The six campaign shifts in games/peak-load/js/content/shifts.js, 3 stars each.
+        const ids = ["soft-launch", "many-voices", "fine-print", "going-viral", "right-sizing", "always-on"];
+        const shifts = saved.shifts || {};
+        const stars = ids.reduce((sum, id) => sum + ((shifts[id] && shifts[id].stars) || 0), 0);
+        const maxStars = ids.length * 3;
+        const cleared = ids.filter((id) => shifts[id] && shifts[id].stars >= 1).length;
+        const best = (shifts.overload && shifts.overload.survived) || 0;
         return {
           percent: Math.round((stars / maxStars) * 100),
           stats: [
-            [`${Math.round(best * 100)}%`, "best SLO"],
             [`★ ${stars}/${maxStars}`, "stars"],
-            [`${plays}`, plays === 1 ? "shift" : "shifts"],
+            [`${cleared}/${ids.length}`, "shifts"],
+            [`${Math.floor(best / 60)}:${String(Math.floor(best % 60)).padStart(2, "0")}`, "Overload"],
           ],
         };
       },
