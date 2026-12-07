@@ -137,12 +137,12 @@ endless **Overload** mode, for 1–2 operators.
 <td width="50%" valign="top">
 
 ### 🧭 Gradient Travel
-**Get your weights home. You cannot steer: you can only tune the optimizer.**
+**A training run went wrong. Say why, pick the fix, watch it work.**
 
-A traveller crosses a loss landscape by real gradient descent. Set the learning
-rate, momentum, schedule, warmup, batch size, clipping, Adam, weight decay and
-early stopping, then read why each run diverged, stalled or overfit.
-**12 levels**, one new knob each.
+A traveller crosses a loss landscape by real gradient descent. In each case a
+run diverges, stalls, jitters or overfits: read the clues, like the curvature
+that caps the learning rate, name the cause, and pick the fix. Every option
+really runs. **12 cases**, from the learning rate to a three-problem finale.
 
 `Training` `Optimizers` `Learning rate` `Regularisation`
 

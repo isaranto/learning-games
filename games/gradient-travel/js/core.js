@@ -3,14 +3,16 @@
 //
 // A level's landscape is a sum of terms over the map (x in -1.6..1.6, y in -1..1). Terms marked
 // only: "train" exist only in the training loss (they model fitting noise in the training set);
-// only: "val" only in the validation loss. Stars are earned on the validation loss of the final
-// model (or of the best checkpoint, with early stopping).
+// only: "val" only in the validation loss. A run reaches the goal when the validation loss of the final
+// model (or of the best checkpoint, with early stopping) is at most level.goal.
 //
 // A level may also have spikes: { size, at: [fractions of the run], dir: [radians] }. At those steps
 // a bad batch adds a gradient of that size in that direction (the loss spikes of real training runs).
 //
 // GT_CORE.prepare(level) adds the loss functions .train(x, y) and .val(x, y) to a level.
 // GT_CORE.run(level, settings) trains: it returns the path, the result and a diagnosis.
+// GT_CORE.curvature(level, x, y) gives the loss's steepest and gentlest curvature at a point: plain
+// gradient descent is stable there only while the learning rate is below 2 / the steepest one.
 (function () {
   "use strict";
 
@@ -85,7 +87,7 @@
     const tr = sum(trainOnly);
     const va = sum(valOnly);
     // Shift each loss so that its lowest point on the map is about 0.02. (Training loss is usually
-    // lower than validation loss; shifting both to the same floor keeps the stars readable.)
+    // lower than validation loss; shifting both to the same floor keeps the goal readable.)
     let minT = Infinity;
     let minV = Infinity;
     for (let i = 0; i <= 160; i++) {
@@ -123,10 +125,10 @@
     return () => Math.sqrt(-2 * Math.log(1 - rand())) * Math.cos(2 * Math.PI * rand());
   }
 
-  // The settings a run uses: the level's fixed values, then the player's for the knobs the level opens.
+  // The settings a run uses: the defaults, overridden by the given knob values.
   function settingsFor(level, chosen) {
-    const s = Object.assign({}, DEFAULTS, level.fixed || {});
-    (level.knobs || []).forEach((k) => {
+    const s = Object.assign({}, DEFAULTS);
+    Object.keys(KNOBS).forEach((k) => {
       if (chosen && chosen[k] !== undefined) s[k] = chosen[k];
     });
     return s;
@@ -213,8 +215,8 @@
     const last = path[path.length - 1];
     const pick = diverged > 0 ? last : s.early ? path[best.i] : last;
     const result = { val: diverged > 0 ? Infinity : pick.val, train: diverged > 0 ? Infinity : pick.train, at: s.early && diverged < 0 ? best.i : path.length - 1 };
-    const stars = level.stars.filter((tier) => result.val <= tier).length;
-    const out = { settings: s, steps, path, result, stars, diverged, clips, best };
+    const ok = result.val <= level.goal;
+    const out = { settings: s, steps, path, result, ok, diverged, clips, best };
     out.diagnosis = diagnose(level, out);
     return out;
   }
@@ -223,12 +225,13 @@
   // One of: diverged, overfit, stuck, plateau, zigzag, bouncing, slow, ok.
   function diagnose(level, r) {
     if (r.diverged > 0) return "diverged";
-    const goal = level.stars[0];
+    if (r.ok) return "ok";
+    // Near the goal: losses below this count as "almost there" for the noisy and overfit checks.
+    const goal = level.goal * 3;
     const p = r.path;
     const last = p[p.length - 1];
-    if (r.stars >= 3) return "ok";
     // Overfitting: the training loss is low, but validation is not, or was better earlier.
-    if (last.train <= level.stars[1] && last.val > Math.max(r.result.val, r.best.val) * 1.3 && r.best.val < last.val) return "overfit";
+    if (last.train <= level.goal * 2 && last.val > Math.max(r.result.val, r.best.val) * 1.3 && r.best.val < last.val) return "overfit";
     if (last.train < goal && last.val > goal) return "overfit";
     const n = p.length - 1;
     const tail = p.slice(Math.floor(n * 0.75));
@@ -251,19 +254,32 @@
     }
     const [gx, gy] = grad(level.train, last.x, last.y);
     const flat = Math.hypot(gx, gy) < 0.08;
-    if (r.result.val > goal && tailPath > 0.15 && tailMove < tailPath * 0.35 && last.val < goal * 3 && (level.noise || 0) > 0) return "bouncing";
+    if (tailPath > 0.15 && tailMove < tailPath * 0.35 && last.val < goal * 3 && (level.noise || 0) > 0) return "bouncing";
     if (pairs > 6 && flips / pairs > 0.4) return "zigzag";
-    if (flat && tailPath < 0.02 && r.result.val > goal) {
+    if (flat && tailPath < 0.02) {
       // A real dip (higher all around) is a local minimum; otherwise the traveller is on a plateau.
       const f = level.train;
       const d = 0.08;
       const around = [[d, 0], [-d, 0], [0, d], [0, -d]].every(([ox, oy]) => f(last.x + ox, last.y + oy) > f(last.x, last.y));
       return around ? "stuck" : "plateau";
     }
-    if (r.result.val > goal && tailMove > tailPath * 0.6) return "slow";
-    if (r.result.val > goal && last.val < goal * 3) return "bouncing";
-    return r.stars ? "ok" : "slow";
+    if (tailMove > tailPath * 0.6) return "slow";
+    if (last.val < goal * 3) return "bouncing";
+    return "slow";
   }
 
-  window.GT_CORE = { BOUNDS, KNOBS, DEFAULTS, prepare, run, grad, settingsFor, stepsFor, lrAt };
+  // The eigenvalues of the training loss's Hessian at (x, y): [steepest, gentlest] curvature.
+  function curvature(level, x, y) {
+    prepare(level);
+    const f = level.train;
+    const h = 1e-3;
+    const fxx = (f(x + h, y) - 2 * f(x, y) + f(x - h, y)) / (h * h);
+    const fyy = (f(x, y + h) - 2 * f(x, y) + f(x, y - h)) / (h * h);
+    const fxy = (f(x + h, y + h) - f(x + h, y - h) - f(x - h, y + h) + f(x - h, y - h)) / (4 * h * h);
+    const m = (fxx + fyy) / 2;
+    const d = Math.sqrt(((fxx - fyy) / 2) ** 2 + fxy * fxy);
+    return [m + d, m - d];
+  }
+
+  window.GT_CORE = { BOUNDS, KNOBS, DEFAULTS, prepare, run, grad, curvature, settingsFor, stepsFor, lrAt };
 })();

@@ -1,6 +1,7 @@
 #!/usr/bin/env node
-// Solve Gradient Travel levels by searching the knob values. Used by validate-content.js, and on its
-// own to tune levels: node tools/solve.js [level-id]
+// Play Gradient Travel's cases: run every round's broken setup and every fix, and check each does
+// what the text says. Used by validate-content.js, and on its own to tune levels:
+//   node tools/solve.js [level-id]
 "use strict";
 
 const fs = require("fs");
@@ -19,44 +20,48 @@ function load() {
   return context;
 }
 
-// Every combination of the given knobs' values (sampled when there are too many).
-function combos(core, knobs, limit) {
-  let list = [{}];
-  for (const k of knobs) {
-    const next = [];
-    for (const c of list) for (const v of core.KNOBS[k].values) next.push(Object.assign({}, c, { [k]: v }));
-    list = next;
-  }
-  if (list.length > limit) {
-    let seed = 42;
-    const rand = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
-    for (let i = list.length - 1; i > 0; i--) {
-      const j = Math.floor(rand() * (i + 1));
-      [list[i], list[j]] = [list[j], list[i]];
-    }
-    list = list.slice(0, limit);
-  }
-  return list;
+// The settings at the start of each round: the round's config over what the last right fix left.
+// (A round with a config starts a fresh run from the case's setup; one without continues the run.)
+function roundSettings(level) {
+  const out = [];
+  let s = {};
+  level.rounds.forEach((round, i) => {
+    s = Object.assign({}, s, round.config || {});
+    out.push(Object.assign({}, s));
+    const right = (round.fixes || []).find((f) => f.right);
+    if (right) s = Object.assign({}, s, right.set);
+  });
+  return out;
 }
 
-// Search the level: the best result, the best without the level's new knob, and the default.
-function solve(core, level, limit) {
-  const all = combos(core, level.knobs, limit || 30000);
-  let best = null;
-  let bestWithout = null;
-  const counts = [0, 0, 0, 0];
-  const learnDefault = core.settingsFor(level, {})[level.learn];
-  for (const c of all) {
-    const r = core.run(level, c);
-    counts[r.stars]++;
-    if (!best || r.result.val < best.r.result.val) best = { c, r };
-    if (c[level.learn] === learnDefault && (!bestWithout || r.result.val < bestWithout.r.result.val)) bestWithout = { c, r };
-  }
-  const def = core.run(level, {});
-  return { best, bestWithout, def, counts, total: all.length };
+// Play a level. Returns, per round: the broken run, every fix's run, and the problems found.
+function play(core, causes, level) {
+  const starts = roundSettings(level);
+  return level.rounds.map((round, i) => {
+    const problems = [];
+    const broken = core.run(level, starts[i]);
+    const cause = causes[round.cause];
+    if (!cause) problems.push(`unknown cause ${round.cause}`);
+    else if (!cause.shows.includes(broken.diagnosis)) problems.push(`the broken run is "${broken.diagnosis}", not one of ${cause.shows.join("/")} for ${round.cause}`);
+    if (broken.ok) problems.push("the broken run already reaches the goal");
+    if (round.cause === "spike" && !broken.path.some((q) => q.spike)) problems.push("a spike cause, but no lightning struck");
+    const next = level.rounds[i + 1];
+    const continues = next && !next.config;
+    const fixes = (round.fixes || []).map((fix) => {
+      const r = core.run(level, Object.assign({}, starts[i], fix.set));
+      let good = r.ok;
+      if (continues) good = !r.ok && causes[next.cause] && causes[next.cause].shows.includes(r.diagnosis) && (next.cause !== "spike" || r.path.some((q) => q.spike));
+      if (fix.right && !good) problems.push(`right fix ${JSON.stringify(fix.set)} gives "${r.diagnosis}" (val ${fmt(r.result.val)})${continues ? `, not the next problem ${next.cause}` : ", not the goal"}`);
+      if (!fix.right && r.ok) problems.push(`wrong fix ${JSON.stringify(fix.set)} reaches the goal (val ${fmt(r.result.val)})`);
+      if (!fix.right && continues && good) problems.push(`wrong fix ${JSON.stringify(fix.set)} also leads to the next problem`);
+      return { fix, r };
+    });
+    return { round, settings: starts[i], broken, fixes, problems };
+  });
 }
+const fmt = (v) => (Number.isFinite(v) ? v.toFixed(3) : "NaN");
 
-module.exports = { load, solve, combos };
+module.exports = { load, play, roundSettings };
 
 if (require.main === module) {
   const ctx = load();
@@ -64,8 +69,23 @@ if (require.main === module) {
   const only = process.argv[2];
   for (const level of ctx.GT_LEVELS) {
     if (only && level.id !== only) continue;
-    const s = solve(core, level, Number(process.env.LIMIT) || 30000);
-    const fmt = (x) => (Number.isFinite(x) ? x.toFixed(3) : "∞");
-    console.log(`${level.id.padEnd(13)} stars ${level.stars.join("/")} | default ${fmt(s.def.result.val)} (${s.def.diagnosis}) | best ${fmt(s.best.r.result.val)} ${JSON.stringify(s.best.c)} | without ${level.learn}: ${fmt(s.bestWithout.r.result.val)} ${JSON.stringify(s.bestWithout.c)} | combos by stars ${s.counts.join("/")} of ${s.total}`);
+    console.log(`${level.id} (goal ${level.goal})`);
+    (level.clues || []).forEach((c) => {
+      if (c.curv) {
+        const [hi, lo] = core.curvature(level, c.curv[0], c.curv[1]);
+        console.log(`  clue ${c.label}: curvature ${hi.toFixed(3)} / ${lo.toFixed(3)} → stable below ${(2 / hi).toFixed(3)}`);
+      }
+      if (c.slope) {
+        core.prepare(level);
+        const [gx, gy] = core.grad(level.train, c.slope[0], c.slope[1]);
+        console.log(`  clue ${c.label}: slope ${Math.hypot(gx, gy).toFixed(3)}`);
+      }
+    });
+    play(core, ctx.GT_CAUSES, level).forEach((p, i) => {
+      const d = (r) => `${r.diagnosis.padEnd(9)} val ${fmt(r.result.val).padStart(7)} steps ${r.steps}${r.diverged > 0 ? ` div@${r.diverged}` : ""}`;
+      console.log(`  round ${i + 1} ${JSON.stringify(p.settings)} → ${d(p.broken)}`);
+      p.fixes.forEach((f) => console.log(`    ${f.fix.right ? "✓" : "✗"} ${JSON.stringify(f.fix.set).padEnd(36)} → ${d(f.r)}`));
+      p.problems.forEach((m) => console.log(`    !! ${m}`));
+    });
   }
 }

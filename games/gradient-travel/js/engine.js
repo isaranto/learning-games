@@ -1,10 +1,11 @@
-// Gradient Travel engine: draws the map and the loss chart, runs the knob panel, the menus and the
-// sound. The training itself lives in js/core.js (window.GT_CORE); content in js/content/*.js.
+// Gradient Travel engine: draws the map and the loss chart, runs each case (watch the broken run,
+// name the cause, pick a fix), the menus and the sound. The training itself lives in js/core.js (window.GT_CORE); content in js/content/*.js.
 (function () {
   "use strict";
 
   const CORE = window.GT_CORE;
   const LEVELS = window.GT_LEVELS || [];
+  const CAUSES = window.GT_CAUSES || {};
   const CHAPTERS = window.GT_CHAPTERS || [];
   const MANUAL = window.GT_MANUAL || [];
   const BRAND = window.LL_BRAND || { img: () => "" };
@@ -38,7 +39,7 @@
       /* Storage is full or blocked: progress stays in memory. */
     }
   }
-  const record = (id) => saved.levels[id] || { stars: 0, best: null, attempts: 0, settings: null };
+  const record = (id) => saved.levels[id] || { stars: 0, attempts: 0 };
   const starsOf = (id) => record(id).stars || 0;
   const unlocked = (i) => i === 0 || starsOf(LEVELS[i - 1].id) >= 1 || starsOf(LEVELS[i].id) > 0;
   const totalStars = () => LEVELS.reduce((s, l) => s + starsOf(l.id), 0);
@@ -185,18 +186,12 @@
             g *= f;
             b *= f;
           }
-          // The goal: rings where the validation loss crosses each star tier.
-          for (let s = 0; s < 3; s++) {
-            const tier = level.stars[s];
-            const inside = vv[k] <= tier;
-            if ((i < TW - 1 && inside !== (vv[k + 1] <= tier)) || (j < TH - 1 && inside !== (vv[k + TW] <= tier))) {
-              const dash = (Math.floor(i / 6) + Math.floor(j / 6)) % 2 === 0 || s === 2;
-              if (dash) {
-                r = r * 0.15 + 255 * 0.85;
-                g = g * 0.15 + (s === 2 ? 214 : 236) * 0.85;
-                b = b * 0.15 + (s === 2 ? 90 : 170) * 0.85;
-              }
-            }
+          // The goal: a ring where the validation loss crosses it.
+          const inside = vv[k] <= level.goal;
+          if ((i < TW - 1 && inside !== (vv[k + 1] <= level.goal)) || (j < TH - 1 && inside !== (vv[k + TW] <= level.goal))) {
+            r = r * 0.15 + 255 * 0.85;
+            g = g * 0.15 + 214 * 0.85;
+            b = b * 0.15 + 90 * 0.85;
           }
           const p = k * 4;
           d[p] = r;
@@ -223,13 +218,24 @@
   }
 
   // ------------------------------------------------------------ state
+  // A level is a case in rounds. Each round goes: watch the broken run, name the cause, pick a fix
+  // and watch it. phase: watch | watching | diagnose | fix | trying | result | done
   let screenName = "title";
   let levelIndex = 0;
   let level = null;
   let terrain = null;
-  let chosen = {};
+  let roundIndex = 0;
+  let phase = "watch";
+  let base = {}; // the settings at the start of this round
+  let current = {}; // the settings of the run on the map
+  let broken = null; // this round's broken run
+  let wrongCauses = []; // causes picked wrongly this round
+  let tried = {}; // fix index → its run, this round
+  let lastFix = -1; // the fix being shown
+  let mistakes = 0; // wrong picks in this attempt at the level
   let runResult = null; // the current (or last) training run
-  let ghost = null; // the path of the attempt before it
+  let ghost = null; // the path of the run before it
+  let ghostRun = null; // and the run itself
   let anim = null; // { k, speed, done }
   let flash = 0;
   let shake = 0;
@@ -237,106 +243,160 @@
   let lastT = 0;
   let manualFrom = "title";
 
-  function chosenFor(lv) {
-    const r = record(lv.id);
-    const out = {};
-    lv.knobs.forEach((k) => {
-      const s = CORE.settingsFor(lv, {});
-      out[k] = r.settings && r.settings[k] !== undefined ? r.settings[k] : s[k];
-    });
-    return out;
-  }
+  const round = () => level.rounds[roundIndex];
+  const starsFor = (m) => Math.max(1, 3 - m);
 
   function openLevel(i) {
     levelIndex = Math.max(0, Math.min(LEVELS.length - 1, i));
     level = LEVELS[levelIndex];
     terrain = paintTerrain(level);
-    chosen = chosenFor(level);
-    runResult = null;
-    ghost = null;
-    anim = null;
-    particles = [];
+    mistakes = 0;
+    base = {};
     saved.last = levelIndex;
     saved.started = true;
     save();
+    openRound(0);
+  }
+
+  function openRound(i) {
+    roundIndex = i;
+    base = Object.assign({}, base, round().config || {});
+    current = Object.assign({}, base);
+    phase = "watch";
+    broken = null;
+    wrongCauses = [];
+    tried = {};
+    lastFix = -1;
+    runResult = null;
+    ghost = null;
+    ghostRun = null;
+    anim = null;
+    particles = [];
     hideCard();
     renderPanel();
     drawChart();
   }
 
-  // ------------------------------------------------------------ knobs
+  // ------------------------------------------------------------ the case file
   const fmtNum = (v) => (v >= 1 ? String(v) : String(+v.toPrecision(2)));
   const KNOB_TEXT = {
-    lr: { fmt: fmtNum, help: "Step size: how far each step goes." },
-    momentum: { fmt: (v) => (v ? String(v) : "off"), help: "Carry velocity between steps. With Adam this is β₁ (off means 0.9)." },
-    batch: { fmt: (v) => String(v), help: "Examples per step: bigger is less noisy, but fewer steps." },
-    schedule: { fmt: (v) => ({ constant: "Constant", step: "Step", cosine: "Cosine" })[v], help: "How the learning rate changes during training." },
-    warmup: { fmt: (v) => (v ? `${Math.round(v * 100)}%` : "off"), help: "Ramp the learning rate up from zero over this part of training." },
-    clip: { fmt: (v) => (v ? `‖g‖ ≤ ${v}` : "off"), help: "Cap the gradient's length." },
-    decay: { fmt: (v) => (v ? String(v) : "off"), help: "Pull the weights towards zero every step." },
-    optimizer: { fmt: (v) => ({ sgd: "SGD", adam: "Adam" })[v], help: "SGD steps along the gradient; Adam scales steps per direction." },
-    early: { fmt: (v) => (v ? "On" : "Off"), help: "Keep the checkpoint with the best validation loss." },
+    optimizer: (v) => ({ sgd: "SGD", adam: "Adam" })[v],
+    lr: fmtNum,
+    momentum: (v) => (v ? String(v) : "off"),
+    batch: (v) => String(v),
+    schedule: (v) => ({ constant: "constant", step: "step decay", cosine: "cosine decay" })[v],
+    warmup: (v) => (v ? `${Math.round(v * 100)}% of steps` : "off"),
+    clip: (v) => (v ? `at ${v}` : "off"),
+    decay: (v) => (v ? String(v) : "off"),
+    early: (v) => (v ? "on" : "off"),
   };
-  const SEGMENTED = ["schedule", "optimizer", "early"];
+  // Knobs the setup always lists; the rest only once they are on.
+  const ALWAYS = ["optimizer", "lr", "momentum", "batch"];
+  const knobLabel = (k) => CORE.KNOBS[k].label;
 
-  function knobHtml(k) {
-    const knob = CORE.KNOBS[k];
-    const t = KNOB_TEXT[k];
-    const v = chosen[k];
-    const isNew = level.learn === k;
-    const label = `<span class="kl">${esc(knob.label)}${isNew ? ' <em class="new">new</em>' : ""}</span>`;
-    if (SEGMENTED.includes(k)) {
-      const opts = knob.values
-        .map((o, i) => `<button class="seg${o === v ? " on" : ""}" data-go="seg" data-knob="${k}" data-i="${i}" aria-pressed="${o === v}">${esc(t.fmt(o))}</button>`)
-        .join("");
-      return `<div class="knob${isNew ? " is-new" : ""}" title="${esc(t.help)}">${label}<div class="segs">${opts}</div></div>`;
-    }
-    const idx = Math.max(0, knob.values.indexOf(v));
-    return `<div class="knob${isNew ? " is-new" : ""}" title="${esc(t.help)}">${label}<span class="kv" id="kv-${k}">${esc(t.fmt(v))}</span>
-      <div class="slide"><button class="nudge" data-go="nudge" data-knob="${k}" data-i="-1" aria-label="Lower ${esc(knob.label)}">−</button>
-      <input type="range" min="0" max="${knob.values.length - 1}" step="1" value="${idx}" data-knob="${k}" aria-label="${esc(knob.label)}" />
-      <button class="nudge" data-go="nudge" data-knob="${k}" data-i="1" aria-label="Raise ${esc(knob.label)}">+</button></div></div>`;
+  function setupHtml(s, changed) {
+    const full = CORE.settingsFor(level, s);
+    const keys = Object.keys(CORE.KNOBS).filter((k) => ALWAYS.includes(k) || full[k] !== CORE.DEFAULTS[k]);
+    const rows = keys.map((k) => `<li class="${changed && k in changed ? "changed" : ""}"><span>${esc(knobLabel(k))}</span><b>${esc(KNOB_TEXT[k](full[k]))}</b></li>`).join("");
+    const steps = CORE.stepsFor(level, full);
+    const noise = (level.noise || 0) * Math.sqrt(32 / full.batch);
+    return `<ul class="setup">${rows}<li class="derived"><span>Steps</span><b>${steps}</b></li><li class="derived"><span>Gradient noise</span><b>${noise ? noise.toFixed(2) : "none"}</b></li></ul>`;
   }
 
-  function fixedSummary() {
-    const s = CORE.settingsFor(level, chosen);
-    const show = ["optimizer", "batch", "momentum", "schedule"].filter((k) => !level.knobs.includes(k));
-    return show.map((k) => `${CORE.KNOBS[k].label}: ${esc(KNOB_TEXT[k].fmt(s[k]))}`).join(" · ");
+  // Clues: facts about the landscape, measured on the map where the case says.
+  function clueHtml(c) {
+    if (c.text) return `<li>${esc(c.text)}</li>`;
+    const s = CORE.settingsFor(level, current);
+    if (c.curv) {
+      const [hi, lo] = CORE.curvature(level, c.curv[0], c.curv[1]);
+      const two = hi > lo * 1.5;
+      const bend = two ? `curvature <b>${fmtC(hi)}</b> across, <b>${fmtC(lo)}</b> along` : `curvature <b>${fmtC(hi)}</b>`;
+      let limit = `plain gradient descent is stable below 2 ÷ ${fmtC(hi)} = <b>${fmtC(2 / hi)}</b>`;
+      if (s.optimizer === "sgd" && s.momentum) limit += `; with momentum ${s.momentum}, below <b>${fmtC((2 * (1 + s.momentum)) / hi)}</b>`;
+      if (s.optimizer === "adam") limit = "Adam's steps are about the learning rate long, whatever the curvature";
+      return `<li><span class="cl">${esc(c.label)}</span>: ${bend}. ${limit}.</li>`;
+    }
+    if (c.slope) {
+      CORE.prepare(level);
+      const [gx, gy] = CORE.grad(level.train, c.slope[0], c.slope[1]);
+      const g = Math.hypot(gx, gy);
+      return `<li><span class="cl">${esc(c.label)}</span>: slope <b>${g < 0.001 ? "almost 0" : fmtC(g)}</b>${g < 0.01 ? " (nearly flat)" : g > 5 ? " (very steep)" : ""}.</li>`;
+    }
+    return "";
+  }
+  const fmtC = (v) => (v >= 10 ? v.toFixed(0) : v >= 1 ? String(+v.toFixed(2)) : String(+v.toPrecision(2)));
+
+  // What changes, in words: "Learning rate 0.005 → 0.5".
+  function fixLabel(fix) {
+    const s = CORE.settingsFor(level, base);
+    return Object.entries(fix.set)
+      .map(([k, v]) => `${knobLabel(k)} ${KNOB_TEXT[k](s[k])} → ${KNOB_TEXT[k](v)}`)
+      .join(", ");
+  }
+
+  // What the run did, in numbers only: the player draws the conclusion.
+  function readout(r) {
+    if (r.diverged > 0) return `Lost at step ${r.diverged} of ${r.steps}: the loss went to NaN.`;
+    const at = r.settings.early && r.result.at < r.path.length - 1 ? ` (checkpoint from step ${r.result.at})` : "";
+    return `After ${r.steps} steps: validation loss <b>${fmtLoss(r.result.val)}</b>${at}, training ${fmtLoss(r.result.train)}. Goal: ${level.goal}.`;
   }
 
   function renderPanel() {
     if (!level) return;
-    const r = record(level.id);
-    const s = CORE.settingsFor(level, chosen);
-    const steps = CORE.stepsFor(level, s);
-    const noise = (level.noise || 0) * Math.sqrt(32 / s.batch);
-    const stars = [0, 1, 2].map((i) => `<span class="${i < r.stars ? "got" : ""}">★</span>`).join("");
+    const rec = record(level.id);
+    const R = round();
+    const multi = level.rounds.length > 1;
+    const stars = [0, 1, 2].map((i) => `<span class="${i < rec.stars ? "got" : ""}">★</span>`).join("");
     const running = anim && !anim.done;
+    let step = "";
+    if (phase === "watch" || phase === "watching") {
+      step = `<div class="step"><p class="q">Watch the run.</p>
+        <div class="actions"><button class="btn go" data-go="watch" ${running ? "disabled" : ""}>${running ? "Training…" : "Run it ▶"}</button>${running ? `<button class="btn ghost" data-go="skip">Skip ⏭</button>` : ""}</div></div>`;
+    } else if (phase === "diagnose") {
+      const opts = R.causes
+        .map((c, i) => {
+          const wrong = wrongCauses.includes(c);
+          return `<button class="opt${wrong ? " wrong" : ""}" data-go="cause" data-i="${i}" ${wrong ? "disabled" : ""}><kbd>${i + 1}</kbd><span>${esc(CAUSES[c].label)}${wrong ? `<small>No: that would look different. ${esc(CAUSES[c].looks)}</small>` : ""}</span></button>`;
+        })
+        .join("");
+      step = `<div class="step"><p class="evidence">${readout(broken)}</p><p class="q">What went wrong?</p><div class="opts">${opts}</div></div>`;
+    } else if (phase === "fix" || phase === "trying") {
+      const opts = R.fixes
+        .map((f, i) => {
+          const r = tried[i];
+          const bad = r && !f.right;
+          return `<button class="opt${bad ? " wrong" : ""}${phase === "trying" && i === lastFix ? " on" : ""}" data-go="fix" data-i="${i}" ${bad || phase === "trying" ? "disabled" : ""}><kbd>${i + 1}</kbd><span>${esc(fixLabel(f))}${bad ? `<small>Tried: ${r.diverged > 0 ? `lost at step ${r.diverged}` : `validation ${fmtLoss(r.result.val)}`}. ${esc(f.why)}</small>` : ""}</span></button>`;
+        })
+        .join("");
+      step = `<div class="step"><p class="right">✓ ${esc(CAUSES[R.cause].label)}.</p><p class="explain">${esc(R.explain)}</p>
+        <p class="q">What do you change?</p><div class="opts">${opts}</div>${running ? `<div class="actions"><button class="btn ghost" data-go="skip">Skip ⏭</button></div>` : ""}</div>`;
+    } else {
+      step = `<div class="step"><p class="right">✓ ${esc(CAUSES[R.cause].label)}.</p></div>`;
+    }
     panel.innerHTML = `
       <div class="ph">
         <button class="link" data-go="levels" aria-label="Back to the map of levels">◂ ${esc((CHAPTERS[level.chapter] || {}).name || "Levels")}</button>
-        <div class="pstars" aria-label="${r.stars} of 3 stars">${stars}</div>
+        <div class="pstars" aria-label="${rec.stars} of 3 stars">${stars}</div>
       </div>
       <h2><span class="num">${levelIndex + 1}</span>${esc(level.name)}</h2>
-      <p class="goal">Goal: validation loss</p>
-      <div class="tiers">${level.stars.map((v, i) => `<span class="tier${i < r.stars ? " got" : ""}"><i>${"★".repeat(i + 1)}</i> ≤ ${v}</span>`).join("")}</div>
-      <div class="knobs">${level.knobs.map(knobHtml).join("")}</div>
-      <p class="derived"><span><b>${steps}</b> steps</span>${noise ? `<span>noise <b>${noise.toFixed(2)}</b></span>` : `<span>exact gradients</span>`}</p>
-      ${fixedSummary() ? `<p class="fixed">${fixedSummary()}</p>` : ""}
-      <div class="actions">
-        <button class="btn go" data-go="train" ${running ? "disabled" : ""}>${running ? "Training…" : "Train ▶"}</button>
-        ${running ? `<button class="btn ghost" data-go="skip">Skip ⏭</button>` : ""}
-      </div>
+      ${multi ? `<p class="roundn">Problem ${roundIndex + 1} of ${level.rounds.length}${mistakes ? ` · ${mistakes} wrong pick${mistakes === 1 ? "" : "s"}` : ""}</p>` : mistakes ? `<p class="roundn">${mistakes} wrong pick${mistakes === 1 ? "" : "s"}</p>` : ""}
+      ${R.story ? `<p class="story">${esc(R.story)}</p>` : ""}
+      <h4>The setup</h4>
+      ${setupHtml(current, phase === "trying" || phase === "result" ? R.fixes[lastFix].set : null)}
+      <h4>Clues</h4>
+      <ul class="clues">${(level.clues || []).map(clueHtml).join("")}</ul>
+      ${step}
       <div class="tools">
         <button class="link" data-go="speed" aria-pressed="${saved.fast}">Speed ${saved.fast ? "3×" : "1×"}</button>
         <button class="link" data-go="manual-entry">Field manual</button>
         <button class="link" data-go="sound" aria-pressed="${saved.sound}">Sound ${saved.sound ? "on" : "off"}</button>
-      </div>
-      <p class="attempts">${r.attempts ? `Attempts: ${r.attempts}${r.best != null ? ` · best ${fmtLoss(r.best)}` : ""}` : "Set the knobs, then train."}</p>`;
+      </div>`;
     wire(panel, {
       levels: () => showLevels(),
-      train: () => train(),
+      watch: () => watch(),
       skip: () => finishAnim(),
+      cause: (el) => pickCause(+el.dataset.i),
+      fix: (el) => pickFix(+el.dataset.i),
       speed: () => {
         saved.fast = !saved.fast;
         save();
@@ -349,62 +409,57 @@
         renderPanel();
       },
       "manual-entry": () => showManual(level.manual, "play"),
-      seg: (el) => setKnob(el.dataset.knob, CORE.KNOBS[el.dataset.knob].values[+el.dataset.i]),
-      nudge: (el) => {
-        const k = el.dataset.knob;
-        const vals = CORE.KNOBS[k].values;
-        const i = Math.max(0, Math.min(vals.length - 1, vals.indexOf(chosen[k]) + +el.dataset.i));
-        setKnob(k, vals[i]);
-      },
-    });
-    panel.querySelectorAll("input[data-knob]").forEach((el) => {
-      el.oninput = () => {
-        const k = el.dataset.knob;
-        chosen[k] = CORE.KNOBS[k].values[+el.value];
-        const kv = document.getElementById(`kv-${k}`);
-        if (kv) kv.textContent = KNOB_TEXT[k].fmt(chosen[k]);
-        const d = panel.querySelector(".derived");
-        const s2 = CORE.settingsFor(level, chosen);
-        const n2 = (level.noise || 0) * Math.sqrt(32 / s2.batch);
-        if (d) d.innerHTML = `<span><b>${CORE.stepsFor(level, s2)}</b> steps</span>${n2 ? `<span>noise <b>${n2.toFixed(2)}</b></span>` : `<span>exact gradients</span>`}`;
-        drawChart();
-      };
-      el.onchange = () => {
-        sfx.click();
-        remember();
-      };
     });
   }
 
-  function remember() {
-    const r = record(level.id);
-    r.settings = Object.assign({}, chosen);
-    saved.levels[level.id] = r;
-    save();
-  }
-
-  function setKnob(k, v) {
-    if (anim && !anim.done) return;
-    chosen[k] = v;
-    sfx.click();
-    remember();
-    renderPanel();
-    drawChart();
-  }
-
-  // ------------------------------------------------------------ training and its animation
-  function train() {
-    if (!level || (anim && !anim.done)) return;
-    if (runResult) ghost = runResult.path;
-    runResult = CORE.run(level, chosen);
-    const r = record(level.id);
-    r.attempts = (r.attempts || 0) + 1;
-    saved.levels[level.id] = r;
-    save();
+  // ------------------------------------------------------------ the round: watch, diagnose, fix
+  function startRun(settings, prev) {
+    current = Object.assign({}, settings);
+    ghost = prev ? prev.path : null;
+    ghostRun = prev;
+    runResult = CORE.run(level, current);
     anim = { k: 0, speed: saved.fast ? 3 : 1, done: false, zapped: {} };
     particles = [];
     hideCard();
     sfx.go();
+  }
+
+  function watch() {
+    if (phase !== "watch" || (anim && !anim.done)) return;
+    const rec = record(level.id);
+    if (roundIndex === 0) rec.attempts = (rec.attempts || 0) + 1;
+    saved.levels[level.id] = rec;
+    save();
+    startRun(base, null);
+    broken = runResult;
+    phase = "watching";
+    renderPanel();
+  }
+
+  function pickCause(i) {
+    if (phase !== "diagnose") return;
+    const c = round().causes[i];
+    if (!c || wrongCauses.includes(c)) return;
+    if (c === round().cause) {
+      sfx.star(0);
+      phase = "fix";
+    } else {
+      sfx.fail();
+      wrongCauses.push(c);
+      mistakes++;
+    }
+    renderPanel();
+    focusFirst();
+  }
+
+  function pickFix(i) {
+    if (phase !== "fix") return;
+    const fix = round().fixes[i];
+    if (!fix || (tried[i] && !fix.right)) return;
+    lastFix = i;
+    startRun(Object.assign({}, base, fix.set), broken);
+    tried[i] = runResult;
+    phase = "trying";
     renderPanel();
   }
 
@@ -423,26 +478,52 @@
   function endRun() {
     anim.done = true;
     const r = runResult;
-    const rec = record(level.id);
-    const before = rec.stars || 0;
-    if (r.stars > before) rec.stars = r.stars;
-    if (Number.isFinite(r.result.val) && (rec.best == null || r.result.val < rec.best)) rec.best = r.result.val;
-    saved.levels[level.id] = rec;
-    save();
     const last = r.path[r.path.length - 1];
     if (r.diverged > 0) {
       sfx.boom();
       shake = 14;
       burst(sx(clampX(last.x)), sy(clampY(last.y)), 60, ["#ff6b6b", "#ffd166", "#fff"]);
-    } else if (r.stars) {
-      for (let i = 0; i < r.stars; i++) sfx.star(i);
-      if (r.stars === 3) burst(sx(last.x), sy(last.y), 90, ["#ffd166", "#9dff8a", "#4dd2ff", "#fff"]);
-    } else sfx.fail();
-    showCard(r, before);
+    }
+    if (phase === "watching") {
+      if (r.diverged < 0) sfx.fail();
+      phase = "diagnose";
+      renderPanel();
+      focusFirst();
+      return;
+    }
+    // A fix's run.
+    const fix = round().fixes[lastFix];
+    if (fix.right) {
+      base = Object.assign({}, base, fix.set);
+      if (roundIndex === level.rounds.length - 1) return finishLevel();
+      sfx.star(1);
+      phase = "result";
+      showFixCard(fix, r, true);
+    } else {
+      mistakes++;
+      if (r.diverged < 0) sfx.fail();
+      phase = "result";
+      showFixCard(fix, r, false);
+    }
     renderPanel();
   }
   const clampX = (x) => Math.max(B.x0, Math.min(B.x1, x));
   const clampY = (y) => Math.max(B.y0, Math.min(B.y1, y));
+
+  function finishLevel() {
+    const rec = record(level.id);
+    const before = rec.stars || 0;
+    const stars = starsFor(mistakes);
+    if (stars > before) rec.stars = stars;
+    saved.levels[level.id] = rec;
+    save();
+    phase = "done";
+    const last = runResult.path[runResult.path.length - 1];
+    for (let i = 0; i < stars; i++) sfx.star(i);
+    if (stars === 3) burst(sx(last.x), sy(last.y), 90, ["#ffd166", "#9dff8a", "#4dd2ff", "#fff"]);
+    showDoneCard(stars, before);
+    renderPanel();
+  }
 
   function burst(x, y, n, colors) {
     if (reduced) return;
@@ -453,60 +534,62 @@
     }
   }
 
-  // ------------------------------------------------------------ the result card
-  const DIAG = {
-    ok: { title: "Arrived", text: "" },
-    diverged: { title: "Lost: training diverged", text: "The steps grew until the traveller flew off the map: the loss became NaN." },
-    zigzag: { title: "Zig-zagging", text: "Each step overshoots and the next one swings back." },
-    slow: { title: "Out of budget", text: "Still on the way when the compute ran out." },
-    stuck: { title: "Stuck in a hollow", text: "A local minimum: the gradient is zero, but it is not the lowest point." },
-    plateau: { title: "Stuck on a plateau", text: "The ground is nearly flat, so the gradient (and the step) is tiny." },
-    bouncing: { title: "Bouncing around", text: "Near the goal, but the noisy steps keep you from settling." },
-    overfit: { title: "Overfitting", text: "Training loss went down, but validation loss went up: you followed the training set past home." },
-  };
-  const GENERIC = {
-    diverged: "Lower the learning rate.",
-    zigzag: "Lower the learning rate a little.",
-    slow: "Raise the learning rate.",
-    stuck: "Bigger or noisier steps can get you out.",
-    plateau: "Bigger steps, momentum or Adam.",
-    bouncing: "Decay the learning rate, or make the steps less noisy.",
-    overfit: "Stop before the end, or regularise.",
-  };
+  // ------------------------------------------------------------ the result cards
   const fmtLoss = (v) => (Number.isFinite(v) ? (v < 0.1 ? v.toFixed(3) : v.toFixed(2)) : "NaN");
 
-  function showCard(r, before) {
-    const d = DIAG[r.diagnosis] || DIAG.ok;
-    const stars = [0, 1, 2].map((i) => `<span class="${i < r.stars ? "got" : ""}" style="animation-delay:${i * 0.18}s">★</span>`).join("");
-    const hint = r.stars === 3 ? "" : (level.hints && level.hints[r.diagnosis]) || GENERIC[r.diagnosis] || "";
-    const next = levelIndex < LEVELS.length - 1 && r.stars >= 1;
-    const unlockedNow = before === 0 && r.stars >= 1 && levelIndex < LEVELS.length - 1;
-    const title = r.stars === 3 ? "Home!" : r.stars ? `${d.title === "Arrived" ? "Close" : d.title}` : d.title;
-    const early = r.settings.early && r.result.at < r.path.length - 1 ? ` <span class="dim">(checkpoint from step ${r.result.at})</span>` : "";
+  function showFixCard(fix, r, right) {
+    const next = right ? level.rounds[roundIndex + 1] : null;
     card.innerHTML = `
-      <div class="cstars ${r.stars === 3 ? "full" : ""}">${stars}</div>
       <div class="cbody">
-        <h3 class="${r.diverged > 0 ? "bad" : r.stars === 3 ? "good" : ""}">${esc(title)}</h3>
-        <p class="cm">Validation <b>${fmtLoss(r.result.val)}</b> · training ${fmtLoss(r.result.train)}${early}${r.clips ? ` · ${r.clips} clipped step${r.clips === 1 ? "" : "s"}` : ""}</p>
-        ${r.stars < 3 && d.text ? `<p>${esc(d.text)} ${hint ? `<b>${esc(hint)}</b>` : ""}</p>` : ""}
-        ${r.stars === 3 ? `<p class="lesson">${esc(level.lesson)}</p>` : ""}
+        <h3 class="${right ? "good" : "bad"}">${right ? "That fixed it" : "Not fixed"}</h3>
+        <p class="cm">${readout(r)}</p>
+        <p>${esc(fix.why)}</p>
+        ${next && !next.config && r.diagnosis !== "ok" ? `<p class="dim">But the run still fails, further on: a new problem.</p>` : ""}
+      </div>
+      <div class="cbtns">
+        <button class="btn go" data-go="${right ? "next-round" : "again"}">${right ? "Next problem ▸" : "Try another fix"}</button>
+      </div>`;
+    card.hidden = false;
+    card.className = `card ${right ? "win" : "lost"}`;
+    wire(card, {
+      "next-round": () => openRound(roundIndex + 1),
+      again: () => {
+        hideCard();
+        phase = "fix";
+        renderPanel();
+        focusFirst();
+      },
+    });
+    const focus = card.querySelector(".btn");
+    if (focus && focus.focus) focus.focus();
+  }
+
+  function showDoneCard(stars, before) {
+    const fix = round().fixes[lastFix];
+    const r = runResult;
+    const shown = [0, 1, 2].map((i) => `<span class="${i < stars ? "got" : ""}" style="animation-delay:${i * 0.18}s">★</span>`).join("");
+    const next = levelIndex < LEVELS.length - 1;
+    const unlockedNow = before === 0 && next;
+    card.innerHTML = `
+      <div class="cstars ${stars === 3 ? "full" : ""}">${shown}</div>
+      <div class="cbody">
+        <h3 class="good">Home!</h3>
+        <p class="cm">${readout(r)}</p>
+        <p>${esc(fix.why)}</p>
+        <p class="dim">${mistakes ? `${mistakes} wrong pick${mistakes === 1 ? "" : "s"}: ${stars} star${stars === 1 ? "" : "s"}.` : "No wrong picks: three stars."}</p>
+        <p class="lesson">${esc(level.lesson)}</p>
         ${unlockedNow ? `<p class="unlock">Unlocked: ${esc(LEVELS[levelIndex + 1].name)}</p>` : ""}
       </div>
       <div class="cbtns">
-        ${next ? `<button class="btn go" data-go="next">${r.stars === 3 ? "Next level ▸" : "Next ▸"}</button>` : ""}
-        ${levelIndex === LEVELS.length - 1 && r.stars >= 1 ? `<button class="btn go" data-go="finale">Journey's end ▸</button>` : ""}
-        <button class="btn ${next || (levelIndex === LEVELS.length - 1 && r.stars >= 1) ? "ghost" : "go"}" data-go="again">Adjust and retry</button>
+        ${next ? `<button class="btn go" data-go="next">Next case ▸</button>` : `<button class="btn go" data-go="finale">Journey's end ▸</button>`}
+        <button class="btn ghost" data-go="again">Play it again</button>
         <button class="link" data-go="read">Read: ${esc((MANUAL.find((m) => m.id === level.manual) || {}).title || "field manual")}</button>
       </div>`;
     card.hidden = false;
-    card.className = `card ${r.stars === 3 ? "win" : r.diverged > 0 ? "lost" : ""}`;
+    card.className = `card ${stars === 3 ? "win" : ""}`;
     wire(card, {
       next: () => startLevel(levelIndex + 1),
-      again: () => {
-        hideCard();
-        const first = panel.querySelector("input, .seg");
-        if (first && first.focus) first.focus();
-      },
+      again: () => openLevel(levelIndex),
       read: () => showManual(level.manual, "play"),
       finale: () => showFinale(),
     });
@@ -516,6 +599,10 @@
   function hideCard() {
     card.hidden = true;
     card.innerHTML = "";
+  }
+  function focusFirst() {
+    const el = Array.from(panel.querySelectorAll(".opt")).find((o) => !o.disabled) || panel.querySelector(".btn");
+    if (el && el.focus) el.focus();
   }
 
   // ------------------------------------------------------------ drawing: the map
@@ -817,10 +904,10 @@
     }
     // Legend.
     mctx.fillStyle = "rgba(10,8,22,.72)";
-    mctx.fillRect(10, MH - 34, 470, 24);
+    mctx.fillRect(10, MH - 34, 560, 24);
     mctx.font = "12px sans-serif";
     mctx.fillStyle = "#fff4d6";
-    mctx.fillText("Map: training loss (green is low).   House: lowest validation loss.   Dashed: star rings", 18, MH - 18);
+    mctx.fillText("Map: training loss (green is low).   House: lowest validation loss.   Gold ring: the goal.   Dashed: the run before", 18, MH - 18);
     mctx.restore();
   }
 
@@ -834,10 +921,10 @@
     const R = CW - 70;
     const T = 14;
     const Bt = CH - 28;
-    const s = CORE.settingsFor(level, chosen);
+    const s = CORE.settingsFor(level, current);
     const steps = runResult ? runResult.steps : CORE.stepsFor(level, s);
     const p = runResult ? runResult.path : null;
-    const top = Math.max(level.stars[0] * 4, CORE.prepare(level).train(level.start[0], level.start[1]) * 1.4, level.val(level.start[0], level.start[1]) * 1.4);
+    const top = Math.max(level.goal * 12, CORE.prepare(level).train(level.start[0], level.start[1]) * 1.4, level.val(level.start[0], level.start[1]) * 1.4);
     const lo = Math.log(0.015);
     const hi = Math.log(top);
     const X = (i) => L + ((R - L) * i) / Math.max(1, steps);
@@ -872,22 +959,37 @@
     c.fillText(String(steps), R - 60, CH - 10);
     c.fillStyle = "rgba(160,120,255,.8)";
     c.fillText("learning rate", L + 6, Bt - 4);
-    // Star tiers.
-    level.stars.forEach((tier, i) => {
-      c.strokeStyle = i === 2 ? "rgba(255,214,90,.9)" : "rgba(255,236,170,.45)";
-      if (c.setLineDash) c.setLineDash([6, 5]);
+    // The goal.
+    c.strokeStyle = "rgba(255,214,90,.9)";
+    if (c.setLineDash) c.setLineDash([6, 5]);
+    c.beginPath();
+    c.moveTo(L, Y(level.goal));
+    c.lineTo(R, Y(level.goal));
+    c.stroke();
+    if (c.setLineDash) c.setLineDash([]);
+    c.fillStyle = "#ffd166";
+    c.fillText("goal", R + 6, Y(level.goal) + 4);
+    // The run before, faintly.
+    if (ghost && ghostRun) {
+      const gp = ghostRun.path;
+      const gx = (i) => L + ((R - L) * i) / Math.max(1, ghostRun.steps);
+      c.save();
+      if (c.setLineDash) c.setLineDash([3, 4]);
+      c.strokeStyle = "rgba(255,179,71,.4)";
+      c.lineWidth = 1.5;
       c.beginPath();
-      c.moveTo(L, Y(tier));
-      c.lineTo(R, Y(tier));
+      gp.forEach((q, i) => {
+        const yy = Number.isFinite(q.val) ? Y(q.val) : T;
+        if (i === 0) c.moveTo(gx(i), yy);
+        else c.lineTo(gx(i), yy);
+      });
       c.stroke();
-      if (c.setLineDash) c.setLineDash([]);
-      c.fillStyle = "#ffd166";
-      c.fillText("★".repeat(i + 1), R + 6, Y(tier) + 4);
-    });
+      c.restore();
+    }
     if (!p) {
       c.fillStyle = "#cfd8ee";
       c.font = "13px sans-serif";
-      c.fillText("Training and validation loss appear here as you travel.", L + 14, T + 22);
+      c.fillText("Training and validation loss appear here as the run goes.", L + 14, T + 22);
       return;
     }
     const upto = anim ? Math.floor(anim.k) : p.length - 1;
@@ -949,7 +1051,7 @@
         <div class="brand">${BRAND.img("wikimedia", "title-logo", "")}</div>
         <p class="kicker">A puzzle game about training neural networks</p>
         <h1>Gradient <span>Travel</span></h1>
-        <p class="lede">Your traveller is a model's weights, crossing a landscape of loss by gradient descent. You cannot steer. You can only tune the optimizer: learning rate, momentum, schedules, batch size, clipping and more. Get them home.</p>
+        <p class="lede">Your traveller is a model's weights, crossing a landscape of loss by gradient descent. In each case a training run goes wrong. Watch it, read the clues, say what went wrong, and pick the change that gets the traveller home.</p>
         <div class="row">
           <button class="btn go big" data-go="play" autofocus>${started ? "Continue" : "Start the journey"} ▸</button>
           <button class="btn ghost" data-go="levels">Levels</button>
@@ -979,13 +1081,13 @@
       `<div class="sheet">
         <h2>How to play</h2>
         <ol class="how">
-          <li><b>The map is the loss.</b> Green valleys are low training loss; high ground is bad. The traveller's position is the model's weights.</li>
-          <li><b>You do not steer.</b> Every step goes downhill, by gradient descent. You set the optimizer's knobs, press <kbd>Train</kbd> (or <kbd>Space</kbd>), and watch.</li>
-          <li><b>Stars come from validation loss.</b> The house marks the lowest validation loss; the dashed rings are the star thresholds. Usually home is in the deepest valley. Later, it is not.</li>
-          <li><b>Read the failure.</b> Each run ends with a diagnosis: diverged, zig-zagging, out of budget, stuck, bouncing, overfitting. Each one points at a knob.</li>
-          <li><b>Each level adds a knob</b> (marked <em class="new">new</em>), and the field manual explains it, with sources.</li>
+          <li><b>The map is the loss.</b> Green valleys are low training loss; high ground is bad. The traveller's position is the model's weights, and every step goes downhill, by gradient descent.</li>
+          <li><b>Each level is a case.</b> The setup lists the optimizer's settings; the clues give facts about the landscape, like how sharply a valley curves. Press <kbd>Run it</kbd> and watch the run go wrong.</li>
+          <li><b>Say what went wrong.</b> Read the path, the loss chart and the clues. A wrong answer tells you what that problem would have looked like.</li>
+          <li><b>Pick the fix.</b> Every option really runs, so a wrong fix shows you why it is wrong. Some cases have several problems: each fix gets you to the next.</li>
+          <li><b>Stars:</b> three, minus one for each wrong pick (at least one). The goal is the validation loss: the house, inside the gold ring.</li>
         </ol>
-        <p class="dim">Keys: <kbd>Space</kbd> or <kbd>Enter</kbd> train · <kbd>S</kbd> skip the animation · <kbd>Esc</kbd> levels. Sliders work with the arrow keys.</p>
+        <p class="dim">Keys: <kbd>Space</kbd> or <kbd>Enter</kbd> run · <kbd>1</kbd>–<kbd>4</kbd> pick an answer · <kbd>S</kbd> skip the animation · <kbd>Esc</kbd> levels.</p>
         <button class="btn go" data-go="back" autofocus>Got it</button>
       </div>`,
       "",
@@ -1002,7 +1104,7 @@
           const open = unlocked(i);
           const st = starsOf(l.id);
           const stars = [0, 1, 2].map((k) => `<span class="${k < st ? "got" : ""}">★</span>`).join("");
-          const knob = l.learn ? CORE.KNOBS[l.learn].label : "All knobs";
+          const knob = (MANUAL.find((m) => m.id === l.manual) || {}).title || "";
           return `<button class="lvl${open ? "" : " locked"}${i === levelIndex && level ? " current" : ""}" data-go="lvl" data-i="${i}" ${open ? "" : "disabled"} aria-label="Level ${i + 1}: ${esc(l.name)}${open ? `, ${st} stars` : ", locked"}">
             <span class="ln">${i + 1}</span><span class="lt">${esc(l.name)}</span><span class="lk">${open ? esc(knob) : "🔒 locked"}</span><span class="ls">${stars}</span></button>`;
         })
@@ -1030,14 +1132,13 @@
     openLevel(i);
     screenName = "brief";
     const l = level;
-    const newKnob = l.learn ? CORE.KNOBS[l.learn] : null;
     const entry = MANUAL.find((m) => m.id === l.manual);
     openScreen(
       `<div class="sheet brief">
         <p class="kicker">${esc((CHAPTERS[l.chapter] || {}).name || "")} · Level ${i + 1} of ${LEVELS.length}</p>
         <h2>${esc(l.name)}</h2>
         <p class="lede">${esc(l.intro)}</p>
-        ${newKnob && starsOf(l.id) === 0 && (i === 0 || LEVELS[i - 1].learn !== l.learn) ? `<p class="newknob"><em class="new">new knob</em> <b>${esc(newKnob.label)}</b>: ${esc(KNOB_TEXT[l.learn].help)}</p>` : ""}
+        ${l.rounds.length > 1 ? `<p class="newknob">${l.rounds.length} problems, one after the other: each fix gets you to the next.</p>` : ""}
         ${entry ? `<p class="dim">Field manual: <button class="link" data-go="read">${esc(entry.title)}</button></p>` : ""}
         <div class="row"><button class="btn go big" data-go="back" autofocus>To the map ▸</button><button class="btn ghost" data-go="levels">Levels</button></div>
       </div>`,
@@ -1098,7 +1199,7 @@
       `<div class="sheet brief">
         <p class="kicker">Journey's end</p>
         <h2>Home, every time</h2>
-        <p class="lede">You have trained through ravines, plateaus, storms and mirages, with ★ ${totalStars()} of ${LEVELS.length * 3}. The knobs you turned are the ones real training runs turn: learning rate and its schedule, warmup, momentum or Adam, batch size, clipping, weight decay and early stopping.</p>
+        <p class="lede">You have trained through ravines, plateaus, storms and mirages, with ★ ${totalStars()} of ${LEVELS.length * 3}. The problems you diagnosed are the ones real training runs hit, and the fixes are the ones engineers reach for: learning rate and its schedule, warmup, momentum or Adam, batch size, clipping, weight decay and early stopping.</p>
         <p>Go back for the stars you missed, or read the field manual's training recipe.</p>
         <div class="row"><button class="btn go" data-go="levels" autofocus>Levels</button><button class="btn ghost" data-go="recipe">Training recipe</button><a class="btn ghost" href="../../index.html">All games</a></div>
       </div>`,
@@ -1120,8 +1221,13 @@
     if ((e.code === "Space" || e.code === "Enter") && tag !== "BUTTON" && tag !== "A") {
       if (e.preventDefault) e.preventDefault();
       if (anim && !anim.done) finishAnim();
-      else train();
+      else if (phase === "watch") watch();
     } else if (e.code === "KeyS") finishAnim();
+    else if (/^Digit[1-9]$/.test(e.code)) {
+      const i = +e.code.slice(5) - 1;
+      if (phase === "diagnose") pickCause(i);
+      else if (phase === "fix") pickFix(i);
+    }
   });
 
   // ------------------------------------------------------------ main loop
@@ -1146,12 +1252,13 @@
           openLevel(i);
           closeScreen();
         },
-        set: (s) => {
-          Object.assign(chosen, s);
-          renderPanel();
-          drawChart();
+        round: (i) => openRound(i),
+        watch: () => watch(),
+        cause: (i) => pickCause(i),
+        fix: (i) => pickFix(i),
+        get phase() {
+          return phase;
         },
-        train: () => train(),
         finish: () => finishAnim(),
         at: (f) => {
           if (anim && runResult) anim.k = Math.floor(f * (runResult.path.length - 1));

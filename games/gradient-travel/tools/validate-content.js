@@ -1,18 +1,19 @@
 #!/usr/bin/env node
-// Validate Gradient Travel's content, then solve every level by searching the knob values:
-// - the default settings must not earn a star (the player has something to do);
-// - some settings must earn three stars (the level is fair);
-// - without the level's new knob, three stars must be out of reach (the level teaches that knob).
+// Validate Gradient Travel's content, then play every case with the real simulation:
+// - each round's broken run must fail the way its cause says (and not reach the goal);
+// - each right fix must reach the goal, or the next round's problem when the run continues;
+// - each wrong fix must not.
 // Usage: node tools/validate-content.js
 "use strict";
 
-const { load, solve } = require("./solve.js");
+const { load, play } = require("./solve.js");
 
 const ctx = load();
 const CORE = ctx.GT_CORE;
 const LEVELS = ctx.GT_LEVELS;
 const CHAPTERS = ctx.GT_CHAPTERS;
 const MANUAL = ctx.GT_MANUAL;
+const CAUSES = ctx.GT_CAUSES;
 const errors = [];
 const fail = (where, msg) => errors.push(`${where}: ${msg}`);
 const text = (v) => typeof v === "string" && v.trim().length > 0;
@@ -32,9 +33,17 @@ MANUAL.forEach((m, i) => {
   });
 });
 
-// ------------------------------------------------------------ levels
+// ------------------------------------------------------------ causes
 const DIAGNOSES = ["diverged", "zigzag", "slow", "stuck", "plateau", "bouncing", "overfit"];
+Object.entries(CAUSES || {}).forEach(([id, c]) => {
+  const where = `cause ${id}`;
+  ["label", "looks"].forEach((k) => text(c[k]) || fail(where, `missing ${k}`));
+  if (!Array.isArray(c.shows) || !c.shows.length || !c.shows.every((d) => DIAGNOSES.includes(d))) fail(where, "shows must list diagnoses");
+});
+
+// ------------------------------------------------------------ levels
 const TERMS = { bowl: ["x", "y", "a"], well: ["x", "y", "d", "w"], mesa: ["x", "y", "h", "s"], cliff: ["dir", "at", "h", "w"], slope: ["dir", "g"], ripple: ["a", "k"] };
+const onMap = (p) => Array.isArray(p) && p[0] >= CORE.BOUNDS.x0 && p[0] <= CORE.BOUNDS.x1 && p[1] >= CORE.BOUNDS.y0 && p[1] <= CORE.BOUNDS.y1;
 const levelIds = new Set();
 if (!Array.isArray(CHAPTERS) || !CHAPTERS.length) fail("chapters", "missing");
 LEVELS.forEach((l, i) => {
@@ -46,33 +55,47 @@ LEVELS.forEach((l, i) => {
   if (!CHAPTERS[l.chapter]) fail(where, `unknown chapter ${l.chapter}`);
   if (i > 0 && l.chapter < LEVELS[i - 1].chapter) fail(where, "chapters must not go backwards");
   if (!manualIds.has(l.manual)) fail(where, `unknown manual entry ${l.manual}`);
-  if (!Array.isArray(l.knobs) || !l.knobs.length) fail(where, "needs knobs");
-  (l.knobs || []).forEach((k) => CORE.KNOBS[k] || fail(where, `unknown knob ${k}`));
-  if (l.learn !== null && !(l.knobs || []).includes(l.learn)) fail(where, `learn knob ${l.learn} is not one of its knobs`);
-  Object.entries(l.fixed || {}).forEach(([k, v]) => {
-    if (!CORE.KNOBS[k]) fail(where, `unknown fixed knob ${k}`);
-    else if (!CORE.KNOBS[k].values.includes(v)) fail(where, `fixed ${k}=${v} is not a value the knob can take`);
-  });
-  const [x, y] = l.start || [];
-  if (!(x >= CORE.BOUNDS.x0 && x <= CORE.BOUNDS.x1 && y >= CORE.BOUNDS.y0 && y <= CORE.BOUNDS.y1)) fail(where, "start is off the map");
+  if (!onMap(l.start)) fail(where, "start is off the map");
   if (!(l.budget > 0)) fail(where, "budget must be positive");
   if (!(l.noise >= 0)) fail(where, "noise must be >= 0");
   if (!Number.isInteger(l.seed)) fail(where, "seed must be an integer");
-  if (!Array.isArray(l.stars) || l.stars.length !== 3 || !(l.stars[0] > l.stars[1] && l.stars[1] > l.stars[2] && l.stars[2] > 0.02)) fail(where, "stars must be 3 decreasing losses above 0.02");
+  if (!(l.goal > 0.02)) fail(where, "goal must be a validation loss above 0.02 (the floor of every map)");
   (l.terrain || []).forEach((t, k) => {
     if (!TERMS[t.t]) return fail(where, `terrain[${k}] unknown type ${t.t}`);
     TERMS[t.t].forEach((f) => (typeof t[f] === "number" ? 0 : fail(where, `terrain[${k}] ${t.t} needs ${f}`)));
     if (t.only && t.only !== "train" && t.only !== "val") fail(where, `terrain[${k}] only must be train or val`);
   });
   if (l.spikes && !(l.spikes.size > 0 && l.spikes.at.length === l.spikes.dir.length && l.spikes.at.every((f) => f >= 0 && f < 1))) fail(where, "bad spikes");
-  Object.keys(l.hints || {}).forEach((k) => DIAGNOSES.includes(k) || fail(where, `hint for unknown diagnosis ${k}`));
-  Object.values(l.hints || {}).forEach((h) => text(h) || fail(where, "empty hint"));
-});
-// The levels introduce knobs in order: a level only opens knobs introduced by it or earlier.
-const seen = new Set();
-LEVELS.forEach((l, i) => {
-  if (l.learn) seen.add(l.learn);
-  (l.knobs || []).forEach((k) => seen.has(k) || fail(`level ${i + 1} ${l.id}`, `opens ${k} before any level introduces it`));
+  (l.clues || []).forEach((c, k) => {
+    if (c.text != null ? !text(c.text) : !((c.curv && onMap(c.curv)) || (c.slope && onMap(c.slope))) || !text(c.label)) fail(where, `clue ${k} needs text, or a label and a point on the map`);
+  });
+  if (!Array.isArray(l.rounds) || !l.rounds.length) return fail(where, "needs rounds");
+  if (!l.rounds[0].config) fail(where, "the first round needs a config: the whole setup");
+  l.rounds.forEach((r, k) => {
+    const w = `${where} round ${k + 1}`;
+    Object.entries(r.config || {}).forEach(([key, v]) => {
+      if (!CORE.KNOBS[key]) fail(w, `unknown knob ${key}`);
+      else if (!CORE.KNOBS[key].values.includes(v)) fail(w, `${key}=${v} is not a value the knob can take`);
+    });
+    if (r.story != null && !text(r.story)) fail(w, "empty story");
+    text(r.explain) || fail(w, "missing explain");
+    if (!CAUSES[r.cause]) fail(w, `unknown cause ${r.cause}`);
+    if (!Array.isArray(r.causes) || r.causes.length < 2 || r.causes.length > 4 || !r.causes.includes(r.cause)) fail(w, "causes must list 2 to 4 choices, including the cause");
+    (r.causes || []).forEach((c) => CAUSES[c] || fail(w, `unknown cause choice ${c}`));
+    if (new Set(r.causes).size !== (r.causes || []).length) fail(w, "duplicate cause choices");
+    if (!Array.isArray(r.fixes) || r.fixes.length < 2 || r.fixes.length > 4) fail(w, "needs 2 to 4 fixes");
+    if (!(r.fixes || []).some((f) => f.right)) fail(w, "no right fix");
+    if (!(r.fixes || []).some((f) => !f.right)) fail(w, "no wrong fix");
+    (r.fixes || []).forEach((f, j) => {
+      if (!f.set || !Object.keys(f.set).length) fail(w, `fix ${j} changes nothing`);
+      Object.entries(f.set || {}).forEach(([key, v]) => {
+        if (!CORE.KNOBS[key]) fail(w, `fix ${j}: unknown knob ${key}`);
+        else if (!CORE.KNOBS[key].values.includes(v)) fail(w, `fix ${j}: ${key}=${v} is not a value the knob can take`);
+      });
+      text(f.why) || fail(w, `fix ${j} needs a why`);
+      if (typeof f.right !== "boolean") fail(w, `fix ${j}: right must be true or false`);
+    });
+  });
 });
 
 if (errors.length) {
@@ -81,23 +104,17 @@ if (errors.length) {
   process.exit(1);
 }
 
-// ------------------------------------------------------------ solve every level
-const fmt = (v) => (Number.isFinite(v) ? v.toFixed(3) : "∞");
+// ------------------------------------------------------------ play every case
 const lines = [];
 LEVELS.forEach((l, i) => {
-  const where = `level ${i + 1} ${l.id}`;
-  const s = solve(CORE, l, 4000);
-  if (s.def.stars > 0) fail(where, `the default settings already earn ${s.def.stars} star(s) (validation ${fmt(s.def.result.val)})`);
-  if (s.best.r.stars < 3) fail(where, `no settings earn three stars; best ${fmt(s.best.r.result.val)} with ${JSON.stringify(s.best.c)}`);
-  if (l.learn && s.bestWithout.r.stars >= 3) fail(where, `three stars without touching ${l.learn}: ${JSON.stringify(s.bestWithout.c)}`);
-  const share = s.counts[3] / s.total;
-  if (share > 0.5) fail(where, `too easy: ${(share * 100).toFixed(0)}% of settings earn three stars`);
-  lines.push(`  ${String(i + 1).padStart(2)} ${l.id.padEnd(14)} default ${fmt(s.def.result.val).padStart(6)} · best ${fmt(s.best.r.result.val)} · ★★★ in ${(share * 100).toFixed(1)}% of ${s.total} settings`);
+  const rounds = play(CORE, CAUSES, l);
+  rounds.forEach((p, k) => p.problems.forEach((m) => fail(`level ${i + 1} ${l.id} round ${k + 1}`, m)));
+  lines.push(`  ${String(i + 1).padStart(2)} ${l.id.padEnd(14)} ${rounds.map((p) => `${p.round.cause} (${p.broken.diagnosis})`).join(" → ")}`);
 });
 if (errors.length) {
   console.error(errors.join("\n"));
-  console.error(`\n${errors.length} problem(s) in the levels.`);
+  console.error(`\n${errors.length} problem(s) in the cases.`);
   process.exit(1);
 }
 console.log(lines.join("\n"));
-console.log(`Content OK: ${LEVELS.length} levels in ${CHAPTERS.length} chapters, ${MANUAL.length} manual entries. Every level is solvable and needs its new knob.`);
+console.log(`Content OK: ${LEVELS.length} cases in ${CHAPTERS.length} chapters, ${MANUAL.length} manual entries. Every broken run fails as its cause says; every right fix works and every wrong one does not.`);

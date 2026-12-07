@@ -12,7 +12,7 @@
       body: [
         "Gradient descent updates the weights with θ ← θ − η·∇L(θ). The gradient ∇L points uphill, so the step goes the other way; the learning rate η sets its length.",
         "Too small and training crawls: the budget runs out before the loss is low. Too large and each step overshoots the bottom of the valley; past a limit, the overshoot grows every step and training diverges (the loss becomes NaN).",
-        "For a valley with curvature c, steps are stable when η < 2/c. Practitioners find a good η with a sweep, or a learning-rate range test: raise η during a short run, and pick a value a little below where the loss blows up.",
+        "For a valley with curvature c, steps are stable when η < 2/c. In a real network, c is the largest eigenvalue of the loss's Hessian (its sharpness). It depends on the data, the architecture and the loss, and it changes during training, so nobody computes it up front. Practitioners find a good η with a sweep, or a learning-rate range test: raise η during a short run, and pick a value a little below where the loss blows up.",
       ],
       sources: [
         { title: "Goodfellow, Bengio, Courville: Deep Learning, ch. 8", url: "https://www.deeplearningbook.org/contents/optimization.html" },
@@ -176,7 +176,7 @@
       body: [
         "A typical modern recipe: AdamW, a learning-rate sweep for the peak, linear warmup over the first 1–5% of steps, cosine decay to about a tenth (or less) of the peak, gradient clipping at norm 1.0, and weight decay around 0.1.",
         "Watch both losses. A loss that explodes points at the learning rate, warmup or clipping. A loss that plateaus points at the optimizer or the learning rate. A gap between training and validation points at regularisation and early stopping.",
-        "Change one knob at a time, and keep a log of runs. That is what this game trains.",
+        "Read the symptom, name the cause, change one thing, and keep a log of runs. That is what this game trains.",
       ],
       sources: [
         { title: "Google Research, Deep Learning Tuning Playbook", url: "https://github.com/google-research/tuning_playbook" },

@@ -2,8 +2,8 @@
 // Smoke test for Gradient Travel. It needs no browser.
 // 1. The optimizers: gradient descent converges or diverges where theory says, momentum, Adam, clipping,
 //    warmup and schedules, batch noise, weight decay, early stopping, loss spikes and determinism.
-// 2. The engine loads with a stub DOM: the title, a briefing, the knobs, a training run with its result card
-//    and saved stars, the level map, the field manual and the keyboard.
+// 2. The engine loads with a stub DOM: the title, a briefing, a case played with wrong and right picks,
+//    stars and saves, every case played through, the level map, the field manual and the keyboard.
 // Usage: node tools/smoke-test.js
 "use strict";
 
@@ -22,32 +22,38 @@ const near = (a, b, tol) => Math.abs(a - b) <= tol;
 const ctx = load();
 const CORE = ctx.GT_CORE;
 const LEVELS = ctx.GT_LEVELS;
-const bowl = (o) => Object.assign({ id: "t", knobs: Object.keys(CORE.KNOBS), learn: "lr", fixed: { batch: 512 }, start: [-1, 0.5], budget: 512 * 60, noise: 0, seed: 1, terrain: [{ t: "bowl", x: 0.5, y: 0, a: 1 }], stars: [0.3, 0.1, 0.03] }, o);
+const bowl = (o) => Object.assign({ id: "t", start: [-1, 0.5], budget: 512 * 60, noise: 0, seed: 1, terrain: [{ t: "bowl", x: 0.5, y: 0, a: 1 }], goal: 0.03 }, o);
+const B512 = { batch: 512 };
 {
   // f = (x−.5)² + y²: curvature 2, so plain gradient descent is stable for lr < 2/2 = 1.
-  const ok = CORE.run(bowl(), { lr: 0.3 });
-  check(ok.stars === 3 && ok.diagnosis === "ok", `lr 0.3 should arrive: ${ok.result.val}`);
+  const ok = CORE.run(bowl(), { ...B512, lr: 0.3 });
+  check(ok.ok && ok.diagnosis === "ok", `lr 0.3 should arrive: ${ok.result.val}`);
   check(near(ok.path[ok.path.length - 1].x, 0.5, 1e-3), "gradient descent should reach the minimum");
-  const edge = CORE.run(bowl(), { lr: 0.7 });
+  const edge = CORE.run(bowl(), { ...B512, lr: 0.7 });
   check(edge.diverged < 0 && edge.diagnosis === "ok", "lr 0.7 (< 1) oscillates but converges");
-  const bad = CORE.run(bowl(), { lr: 1.5 });
-  check(bad.diverged > 0 && bad.diagnosis === "diverged" && bad.stars === 0 && !Number.isFinite(bad.result.val), "lr 1.5 (> 1) must diverge");
-  const slow = CORE.run(bowl(), { lr: 0.001 });
-  check(slow.diagnosis === "slow" && slow.stars === 0, `a tiny lr should run out of budget: ${slow.diagnosis}`);
+  const bad = CORE.run(bowl(), { ...B512, lr: 1.5 });
+  check(bad.diverged > 0 && bad.diagnosis === "diverged" && !bad.ok && !Number.isFinite(bad.result.val), "lr 1.5 (> 1) must diverge");
+  const slow = CORE.run(bowl(), { ...B512, lr: 0.001 });
+  check(slow.diagnosis === "slow" && !slow.ok, `a tiny lr should run out of budget: ${slow.diagnosis}`);
   // One SGD step from (-1, .5) with lr .1 lands at θ − .1·∇f = (-1 + .3, .5 − .1).
-  const one = CORE.run(bowl({ budget: 512 }), { lr: 0.1 });
+  const one = CORE.run(bowl({ budget: 512 }), { ...B512, lr: 0.1 });
   check(near(one.path[1].x, -0.7, 1e-6) && near(one.path[1].y, 0.4, 1e-6), "one SGD step is wrong");
   // Momentum: the second step adds β times the first.
-  const mom = CORE.run(bowl({ budget: 1024, start: [0, 0], terrain: [{ t: "slope", dir: 0, g: 1 }] }), { lr: 0.1, momentum: 0.9 });
+  const mom = CORE.run(bowl({ budget: 1024, start: [0, 0], terrain: [{ t: "slope", dir: 0, g: 1 }] }), { ...B512, lr: 0.1, momentum: 0.9 });
   check(near(mom.path[1].x, 0.1, 1e-6) && near(mom.path[2].x, 0.1 + 0.19, 1e-6), "momentum steps are wrong");
   // Adam: the first step is about lr in each direction, whatever the gradient's scale.
-  const adam = CORE.run(bowl({ budget: 512, start: [0, 0], terrain: [{ t: "slope", dir: 0, g: 1000 }] }), { optimizer: "adam", lr: 0.05 });
+  const adam = CORE.run(bowl({ budget: 512, start: [0, 0], terrain: [{ t: "slope", dir: 0, g: 1000 }] }), { ...B512, optimizer: "adam", lr: 0.05 });
   check(near(adam.path[1].x, 0.05, 1e-4), `adam's first step should be lr: ${adam.path[1].x}`);
   // Clipping: a gradient of 1000 is capped at norm 1.
-  const clip = CORE.run(bowl({ budget: 512, start: [0, 0], terrain: [{ t: "slope", dir: 0, g: 1000 }] }), { lr: 0.1, clip: 1 });
+  const clip = CORE.run(bowl({ budget: 512, start: [0, 0], terrain: [{ t: "slope", dir: 0, g: 1000 }] }), { ...B512, lr: 0.1, clip: 1 });
   check(near(clip.path[1].x, 0.1, 1e-6) && clip.clips === 1 && clip.path[1].clipped, "clipping should cap the step");
+  // Curvature: the bowl curves at 2 in every direction; the ravine at 2a and 2b.
+  const [hi, lo] = CORE.curvature(bowl(), 0, 0.3);
+  check(near(hi, 2, 1e-3) && near(lo, 2, 1e-3), `bowl curvature should be 2: ${hi}, ${lo}`);
+  const [rh, rl] = CORE.curvature(bowl({ terrain: [{ t: "bowl", x: 0, y: 0, a: 0.2, b: 6, rot: 0.4 }] }), 0.1, 0.1);
+  check(near(rh, 12, 1e-2) && near(rl, 0.4, 1e-2), `ravine curvature should be 12 and 0.4: ${rh}, ${rl}`);
   // Weight decay (L2 for SGD) pulls towards zero: a slope g against decay λ settles at g/λ.
-  const wd = CORE.run(bowl({ budget: 512 * 400, start: [0, 0], terrain: [{ t: "slope", dir: 0, g: 0.3 }] }), { lr: 0.3, decay: 1 });
+  const wd = CORE.run(bowl({ budget: 512 * 400, start: [0, 0], terrain: [{ t: "slope", dir: 0, g: 0.3 }] }), { ...B512, lr: 0.3, decay: 1 });
   check(near(wd.path[wd.path.length - 1].x, 0.3, 1e-3), "weight decay should balance the slope at g/λ");
 }
 {
@@ -77,20 +83,20 @@ const bowl = (o) => Object.assign({ id: "t", knobs: Object.keys(CORE.KNOBS), lea
 {
   // Early stopping keeps the best validation checkpoint, and overfitting is diagnosed.
   const lv = LEVELS.find((l) => l.id === "overfit");
-  const late = CORE.run(lv, { lr: 0.05, early: false });
-  const early = CORE.run(lv, { lr: 0.05, early: true });
-  check(late.diagnosis === "overfit" && late.stars === 0, `the mirage should overfit: ${late.diagnosis}`);
-  check(early.stars === 3 && early.result.at === early.best.i && early.result.at < early.path.length - 1, "early stopping should keep the best checkpoint");
+  const late = CORE.run(lv, { ...B512, lr: 0.05, early: false });
+  const early = CORE.run(lv, { ...B512, lr: 0.05, early: true });
+  check(late.diagnosis === "overfit" && !late.ok, `the mirage should overfit: ${late.diagnosis}`);
+  check(early.ok && early.result.at === early.best.i && early.result.at < early.path.length - 1, "early stopping should keep the best checkpoint");
   // Loss spikes strike on schedule; clipping survives them.
   const storm = LEVELS.find((l) => l.id === "lightning");
-  const hit = CORE.run(storm, { lr: 1, clip: 0 });
-  const safe = CORE.run(storm, { lr: 1, clip: 1 });
+  const hit = CORE.run(storm, { ...B512, lr: 1, clip: 0 });
+  const safe = CORE.run(storm, { ...B512, lr: 1, clip: 1 });
   check(hit.diverged > 0, "an unclipped lightning strike at lr 1 should throw the traveller off the map");
-  check(safe.path.filter((q) => q.spike).length === storm.spikes.at.length && safe.stars === 3, "with clipping the storm is survivable");
+  check(safe.path.filter((q) => q.spike).length === storm.spikes.at.length && safe.ok, "with clipping the storm is survivable");
   // A clean gradient stays in a hollow; the diagnosis says so.
   const stuck = CORE.run(LEVELS.find((l) => l.id === "trapped"), { lr: 0.05, batch: 512 });
-  check(stuck.stars === 0 && (stuck.diagnosis === "stuck" || stuck.diagnosis === "slow"), `trapped: ${stuck.diagnosis}`);
-  const plateau = CORE.run(LEVELS.find((l) => l.id === "plateau"), {});
+  check(!stuck.ok && (stuck.diagnosis === "stuck" || stuck.diagnosis === "slow"), `trapped: ${stuck.diagnosis}`);
+  const plateau = CORE.run(LEVELS.find((l) => l.id === "plateau"), B512);
   check(plateau.diagnosis === "plateau", `plateau: ${plateau.diagnosis}`);
 }
 
@@ -188,7 +194,7 @@ for (const src of scripts) {
   let code = fs.readFileSync(path.join(root, src), "utf8");
   if (src.endsWith("engine.js")) {
     code = code.replace(/\n  boot\(\);\n\}\)\(\);\s*$/, `
-  window.__test = { saved, get level() { return level; }, get run() { return runResult; }, get anim() { return anim; }, get screen() { return screenName; }, get chosen() { return chosen; } };
+  window.__test = { saved, get level() { return level; }, get run() { return runResult; }, get anim() { return anim; }, get screen() { return screenName; }, get phase() { return phase; }, get round() { return roundIndex; }, get mistakes() { return mistakes; } };
   boot();
 })();`);
     check(code.includes("__test"), "smoke-test: cannot find the boot call in engine.js");
@@ -230,55 +236,92 @@ click(screen, "levels");
 check((screen.innerHTML.match(/class="lvl[ "]/g) || []).length === LEVELS.length, "every level should have a card");
 check((screen.innerHTML.match(/class="lvl locked/g) || []).length === LEVELS.length - 1, "only the first level is open at the start");
 click(screen, "lvl", 0);
-check(t.screen === "brief" && screen.innerHTML.includes(LEVELS[0].name) && screen.innerHTML.includes("new knob"), "the briefing should name the level and its new knob");
+check(t.screen === "brief" && screen.innerHTML.includes(LEVELS[0].name) && screen.innerHTML.includes("2 problems"), "the briefing should name the case and its problems");
 click(screen, "back");
 check(t.screen === "play" && !screen.className.includes("open"), "the briefing should close onto the map");
-check(panel.innerHTML.includes("Learning rate") && panel.innerHTML.includes("Train"), "the panel should show the knob and Train");
+check(panel.innerHTML.includes("The setup") && panel.innerHTML.includes("Learning rate") && panel.innerHTML.includes("Run it"), "the panel should show the setup and Run it");
+check(panel.innerHTML.includes("stable below 2 ÷ 2 = <b>1</b>"), "the clue should measure the valley's curvature and its learning-rate limit");
 
-// A bad run: the default learning rate is too small.
-click(panel, "train");
-check(t.anim && !t.anim.done, "training should animate");
+// Round 1: watch the broken run, then name the cause (one wrong pick first).
+const L0 = LEVELS[0];
+click(panel, "watch");
+check(t.anim && !t.anim.done && t.phase === "watching", "Run it should animate the broken run");
 runFrames(60 * 4);
-check(t.anim.done && !card.hidden && card.innerHTML.includes("Out of budget"), "a too-small learning rate should report the budget ran out");
-check(t.saved.levels["first-steps"].attempts === 1 && t.saved.levels["first-steps"].stars === 0, "the attempt should be saved without stars");
-// Raise the learning rate with the + button to 0.3, then train with the keyboard and skip the animation.
-for (let i = 0; i < 8; i++) click(panel, "nudge", 1);
-check(t.chosen.lr === 0.3, `the + button should step through the values: ${t.chosen.lr}`);
+check(t.anim.done && t.phase === "diagnose" && panel.innerHTML.includes("What went wrong?"), "after the run, the panel should ask what went wrong");
+check(panel.innerHTML.includes("After 30 steps"), "the evidence should give the run's numbers");
+const wrongCause = L0.rounds[0].causes.findIndex((c) => c !== L0.rounds[0].cause);
+click(panel, "cause", wrongCause);
+check(t.mistakes === 1 && t.phase === "diagnose" && panel.innerHTML.includes("would look different"), "a wrong cause should cost a pick and say what it would look like");
+key(`Digit${L0.rounds[0].causes.indexOf(L0.rounds[0].cause) + 1}`);
+check(t.phase === "fix" && panel.innerHTML.includes("What do you change?"), "the right cause (by number key) should move on to the fix");
+check(panel.innerHTML.includes("Learning rate 0.005 → 0.5"), "fixes should read as changes");
+// A wrong fix runs, fails, and can be tried no more.
+const wrongFix = L0.rounds[0].fixes.findIndex((f) => !f.right);
+click(panel, "fix", wrongFix);
+check(t.phase === "trying" && t.anim && !t.anim.done, "a fix should run");
+key("KeyS");
+check(t.phase === "result" && !card.hidden && card.innerHTML.includes("Not fixed") && t.mistakes === 2, "a wrong fix should say so and cost a pick");
+click(card, "again");
+check(t.phase === "fix" && panel.querySelectorAll('[data-go="fix"]').find((e) => e.dataset.i === String(wrongFix)).disabled, "the wrong fix should stay marked");
+click(panel, "fix", L0.rounds[0].fixes.findIndex((f) => f.right));
+key("KeyS");
+check(card.innerHTML.includes("That fixed it") && card.innerHTML.includes("Next problem"), "the right fix should fix it and lead to the next problem");
+click(card, "next-round");
+check(t.round === 1 && t.phase === "watch" && panel.innerHTML.includes("Problem 2 of 2"), "the next round should open");
+check(panel.innerHTML.includes("<b>1.5</b>"), "round 2's config should set the learning rate to 1.5");
 key("Space");
-check(t.anim && !t.anim.done, "Space should train");
 key("KeyS");
-check(t.anim.done && t.run.stars === 3, "S should skip to the end, and lr 0.3 should earn three stars");
-check(card.innerHTML.includes("Home!") && card.innerHTML.includes("Unlocked"), "the card should celebrate and unlock the next level");
-check(JSON.parse(storage["gradienttravel.v1"]).levels["first-steps"].stars === 3, "three stars should be saved");
+check(t.run.diverged > 0 && t.phase === "diagnose" && panel.innerHTML.includes("Lost at step 1"), "lr 1.5 should diverge, and the evidence say so");
+click(panel, "cause", L0.rounds[1].causes.indexOf(L0.rounds[1].cause));
+click(panel, "fix", L0.rounds[1].fixes.findIndex((f) => f.right));
+key("KeyS");
+check(t.phase === "done" && card.innerHTML.includes("Home!") && card.innerHTML.includes("Unlocked"), "the last right fix should finish the case and unlock the next");
+check(JSON.parse(storage["gradienttravel.v1"]).levels["first-steps"].stars === 1, "two wrong picks: one star, saved");
 runFrames(30);
+// Play it again, perfectly: three stars.
+click(card, "again");
+check(t.round === 0 && t.mistakes === 0 && t.phase === "watch", "play again should restart the case");
+LEVELS[0].rounds.forEach((r, k) => {
+  click(panel, "watch");
+  key("KeyS");
+  click(panel, "cause", r.causes.indexOf(r.cause));
+  click(panel, "fix", r.fixes.findIndex((f) => f.right));
+  key("KeyS");
+  if (k < LEVELS[0].rounds.length - 1) click(card, "next-round");
+});
+check(t.saved.levels["first-steps"].stars === 3 && card.innerHTML.includes("three stars"), "no wrong picks should earn three stars");
 click(card, "next");
-check(t.level.id === LEVELS[1].id && t.screen === "brief", "next should brief the second level");
+check(t.level.id === LEVELS[1].id && t.screen === "brief", "next should brief the second case");
 click(screen, "back");
-// A slider: input events change the knob.
-const slider = panel.querySelector('input[data-knob="lr"]');
-check(slider && slider.oninput, "the learning-rate slider should be wired");
-slider.value = String(CORE.KNOBS.lr.values.indexOf(3));
-slider.oninput();
-slider.onchange();
-check(t.chosen.lr === 3 && t.saved.levels[LEVELS[1].id].settings.lr === 3, "the slider should set and remember the knob");
-key("Enter");
-key("KeyS");
-check(t.run.diagnosis === "diverged" && card.innerHTML.includes("diverged"), "lr 3 in the ravine should diverge");
 runFrames(60);
-// Segmented knobs (open a later level directly, as if unlocked).
-LEVELS.slice(0, 9).forEach((l) => (t.saved.levels[l.id] = { stars: 1, attempts: 1, best: 0.1, settings: null }));
-key("Escape");
-check(t.screen === "levels", "Esc should open the level map");
+// Every case can be played through in the engine.
+LEVELS.forEach((l, i) => (t.saved.levels[l.id] = t.saved.levels[l.id] || { stars: 1, attempts: 1 }));
+LEVELS.forEach((l, i) => {
+  key("Escape");
+  check(t.screen === "levels", "Esc should open the level map");
+  click(screen, "lvl", i);
+  click(screen, "back");
+  l.rounds.forEach((r, k) => {
+    click(panel, "watch");
+    key("KeyS");
+    check(t.phase === "diagnose", `${l.id} round ${k + 1}: the broken run should end in a diagnosis`);
+    click(panel, "cause", r.causes.indexOf(r.cause));
+    click(panel, "fix", r.fixes.findIndex((f) => f.right));
+    key("KeyS");
+    if (k < l.rounds.length - 1) click(card, "next-round");
+  });
+  check(t.phase === "done", `${l.id}: the right answers should finish the case`);
+  runFrames(2);
+});
+check(card.innerHTML.includes("Journey's end"), "the last case should lead to the finale");
+click(card, "finale");
+check(screen.innerHTML.includes("Home, every time"), "the finale should open");
+click(screen, "levels");
 click(screen, "lvl", 9);
 click(screen, "back");
-check(panel.innerHTML.includes("Early stopping"), "the overfit level should offer early stopping");
-click(panel, "seg");
-check(t.chosen.early === false, "the first segment is Off");
-panel.querySelectorAll('[data-go="seg"]').find((e) => e.dataset.i === "1").onclick();
-check(t.chosen.early === true, "the second segment should turn early stopping on");
 click(panel, "manual-entry");
-check(screen.innerHTML.includes("Overfitting and early stopping"), "the panel should open the level's manual entry");
+check(screen.innerHTML.includes("Overfitting and early stopping"), "the panel should open the case's manual entry");
 click(screen, "back");
 runFrames(10);
 
-console.log(`Smoke test passed: optimizers, schedules, noise, clipping, decay, early stopping; engine menus, knobs, ${LEVELS.length} levels listed, runs, stars and saves.`);
+console.log(`Smoke test passed: optimizers, curvature, schedules, noise, clipping, decay, early stopping; engine menus, ${LEVELS.length} cases played through, wrong picks, stars and saves.`);

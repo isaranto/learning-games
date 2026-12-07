@@ -199,22 +199,22 @@
       title: "Gradient Travel",
       path: "games/gradient-travel/index.html",
       image: "games/gradient-travel/cover.webp",
-      tagline: "Get your weights home. You cannot steer: you can only tune the optimizer.",
+      tagline: "A training run went wrong. Say why, pick the fix, watch it work.",
       description:
-        "A puzzle game about training dynamics. A traveller crosses a loss landscape by real gradient descent; you set the learning rate, momentum, schedule, warmup, batch size, clipping, Adam, weight decay and early stopping, and read why each run failed.",
+        "A diagnosis game about training dynamics. A traveller crosses a loss landscape by real gradient descent. In each case a run goes wrong: read the clues (like the curvature that caps the learning rate), name the cause, and pick the fix from learning rate, momentum, schedules, warmup, batch size, clipping, Adam, weight decay and early stopping. Every option really runs.",
       tags: ["Training", "Optimizers", "Learning rate", "Regularisation", "Puzzle"],
       cover: "gradient-travel",
       accent: "#ffd166",
       facts: [
-        ["12", "levels"],
-        ["9", "knobs"],
+        ["12", "cases"],
+        ["10", "causes"],
         ["12", "manual entries"],
       ],
       // Read the game's own saved state. Return null when the player has not started.
       progress() {
         const saved = readJson("gradienttravel.v1");
         if (!saved || !saved.started) return null;
-        // The 12 levels in games/gradient-travel/js/content/levels.js, 3 stars each.
+        // The 12 cases in games/gradient-travel/js/content/levels.js, 3 stars each.
         const records = Object.values(saved.levels || {});
         const stars = records.reduce((sum, r) => sum + (r.stars || 0), 0);
         const maxStars = 12 * 3;
@@ -224,7 +224,7 @@
           percent: Math.round((stars / maxStars) * 100),
           stats: [
             [`★ ${stars}/${maxStars}`, "stars"],
-            [`${cleared}/12`, "levels"],
+            [`${cleared}/12`, "cases"],
             [`${runs}`, "runs"],
           ],
         };
