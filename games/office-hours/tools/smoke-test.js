@@ -7,6 +7,9 @@
 //   question, not the answer; three failures get a direct explanation and an immediate
 //   re-test; a guess doesn't count; a failed review lowers a level; a failed final sends
 //   you back to the loop;
+// - turns on the optional AI tutor with a stub in place of LiftWing: written "why?"
+//   explanations and teach-backs, partial and wrong grades, fallbacks when the API
+//   fails or is rate limited, and AI quick answers;
 // - runs every command, round-trips "save state" through "resume from:", and renders
 //   every screen and message type.
 // It fails on any exception or broken rule.
@@ -28,7 +31,18 @@ function element(id) {
   };
 }
 const elements = {};
-const storage = {};
+// The AI tutor is on by default. The classic runs below play with it off; it is tested at the end.
+const storage0 = { "officehours.ai": "off" };
+// The stub for LiftWing: each call takes the next queued reply (an object, or a status number).
+const aiCalls = [];
+const aiReplies = [];
+async function fakeFetch(url, init) {
+  aiCalls.push({ url, body: JSON.parse(init.body), headers: init.headers });
+  const next = aiReplies.length ? aiReplies.shift() : { verdict: "right", reply: "Yes: that's the reason." };
+  if (typeof next === "number") return { ok: false, status: next, json: async () => ({}) };
+  return { ok: true, status: 200, json: async () => ({ choices: [{ message: { content: JSON.stringify(next) } }] }) };
+}
+const storage = storage0;
 let hooks = null;
 // A seeded random generator, so runs are repeatable.
 let seed = 12345;
@@ -50,6 +64,9 @@ const context = {
   localStorage: { getItem: (k) => (k in storage ? storage[k] : null), setItem: (k, v) => (storage[k] = String(v)) },
   navigator: {},
   location: { search: "" },
+  setTimeout, clearTimeout, AbortController,
+  // The AI tutor's requests go to this stub, never to the network.
+  fetch: (url, init) => fakeFetch(url, init),
   OH_TEST_HOOK: (h) => (hooks = h),
 };
 context.window = context;
@@ -80,6 +97,9 @@ function rightMove(v, state) {
   const q = v.q;
   const cur = (state || st()).cur;
   if (v.type === "push") return { type: "push", hold: !!T.isCorrect(q, cur.pushChoice) };
+  if (v.type === "open") return { type: "write", text: "The right answer.", conf: "think" };
+  if (v.type === "text") return { type: "say", text: "Because of the reason in the explanation." };
+  if (v.type === "wait") return { type: "graded", verdict: "right", reply: "Yes." };
   if (v.mode === "probe") return { type: "pick", choice: q.probes[cur.probe].answer };
   if (v.mode === "why") return { type: "pick", choice: q.why.answer };
   if (v.mode === "fix") return { type: "pick", choice: q.fix.answer };
@@ -114,12 +134,11 @@ const summaries = [];
 const collectAfterCourse = () => collectTypes();
 for (const course of COURSES) {
   hooks.openCourse(course.id);
-  assert(/target/i.test(st().log.map((m) => m.text || "").join(" ")) || st().phase === "target", `${course.id}: no greeting`);
-  assert(view().type === "target", `${course.id}: no target choice`);
-  hooks.act({ type: "target", value: 4 });
-  assert(st().phase === "diag", `${course.id}: the diagnostic did not start`);
+  // A course opens straight into the diagnostic, aiming at 4/5.
+  assert(st().phase === "diag" && st().target === 4, `${course.id}: the diagnostic did not start`);
+  assert(st().log[0].t === "tutor" && st().log[0].text.includes(course.title), `${course.id}: no greeting`);
   // The diagnostic gives no feedback and no teaching.
-  const before = st().log.length;
+  const before = 1;
   let n = 0;
   while (st().phase === "diag") {
     const v = view();
@@ -165,10 +184,10 @@ assert(saved.started && Object.keys(saved.sessions).length === COURSES.length, "
 
 // ------------------------------------------------------------ the rules, with a fresh tutor
 
-function freshSession(courseId) {
+function freshSession(courseId, ai) {
   seed = 777;
   const course = COURSES.find((c) => c.id === courseId);
-  return T.session(course, null, { random, courses: COURSES });
+  return T.session(course, null, { random, courses: COURSES, ai: ai ? () => true : undefined });
 }
 function toLoop(s) {
   s.act({ type: "target", value: 4 });
@@ -232,9 +251,9 @@ function toLoop(s) {
   assert(s.state.levels[skill] === 1, "level 0 → 1 never happened");
   const ups = s.state.log.filter((m) => m.t === "level");
   assert(ups.length === 1 && ups[0].to === 1, "a level jumped more than one step");
-  // Every level change is followed by the map.
+  // The panel shows the map; the chat only announces the change.
   const idx = s.state.log.indexOf(ups[0]);
-  assert(s.state.log[idx + 1] && s.state.log[idx + 1].t === "map", "the map did not follow a level change");
+  assert(!(s.state.log[idx + 1] && s.state.log[idx + 1].t === "map"), "the chat repeated the map after a level change");
 }
 
 // 4. A failed review lowers the level and makes that subskill the focus.
@@ -312,6 +331,157 @@ function toLoop(s) {
   assert(COURSES[2].skills.some((sk) => s.state.levels[sk.id] < 4), "a failed final did not lower any level");
 }
 
+// 7. The AI tutor: "why?" in your own words. A partial answer gets a narrower question,
+//    two misses get the direct explanation, a right one counts, a failed request falls back.
+{
+  const s = freshSession("learning", true);
+  toLoop(s);
+  const toText = () => {
+    for (let i = 0; i < 80 && s.view().type !== "text"; i++) s.act(rightMove(s.view(), s.state));
+    assert(s.view().type === "text", "the AI tutor never asked for a written explanation");
+  };
+  // A right explanation, first time: evidence without help.
+  toText();
+  let q = s.view().q;
+  s.act({ type: "say", text: "   " });
+  assert(s.view().type === "text", "an empty explanation was accepted");
+  s.act({ type: "say", text: "The gradient points uphill." });
+  assert(s.view().type === "wait" && s.state.cur.said === "The gradient points uphill.", "sending an explanation did not wait for the grade");
+  s.act({ type: "graded", verdict: "right", reply: "Yes: uphill." });
+  const aiMsg = s.state.log.filter((m) => m.t === "tutor" && m.ai).pop();
+  assert(aiMsg && aiMsg.text === "Yes: uphill.", "the AI tutor's reply was not shown");
+  // It counts: either it's in the evidence, or it just raised the level (which clears the evidence).
+  const ev = s.state.ev[q.skill].find((e) => e.q === q.id);
+  assert((ev && ev.un && !ev.as) || s.state.log.slice(-6).some((m) => m.t === "level" && m.skill === q.skill), "a right written explanation did not count as evidence");
+  // Partial, then wrong: a narrower question, then the direct explanation and a re-test.
+  toText();
+  q = s.view().q;
+  s.act({ type: "say", text: "It's just how it works." });
+  s.act({ type: "graded", verdict: "partial", reply: "Which way does the loss rise?" });
+  assert(s.view().type === "text" && s.state.cur.q === q.id, "a partial explanation did not get another try");
+  assert(s.state.log.some((m) => m.t === "say" && m.again), "the second try was not asked for");
+  s.act({ type: "say", text: "Still no idea." });
+  s.act({ type: "graded", verdict: "wrong", reply: "What does the sign tell you?" });
+  const told = s.state.log.filter((m) => m.t === "explain").pop();
+  assert(told && told.q === q.id, "two weak explanations did not lead to the direct explanation");
+  assert(!s.state.ev[q.skill].some((e) => e.q === q.id), "an explanation that didn't hold counted as evidence");
+  assert(!s.state.cur || s.state.cur.q !== q.id, "the question stayed open after the explanation");
+  // The request failed: the tutor says so and moves on (or offers the reason as a choice).
+  toText();
+  q = s.view().q;
+  s.act({ type: "say", text: "Because." });
+  s.act({ type: "graded", failed: "LiftWing answered with an error (500)." });
+  assert(/500.*skip/.test(s.state.log.filter((m) => m.t === "tutor").map((m) => m.text).join(" ")), "a failed request was not reported");
+  assert(q.why ? s.view().mode === "why" : !s.state.cur || s.state.cur.q !== q.id, "a failed request did not fall back");
+  // A late answer for a question that has moved on is ignored.
+  const before = s.state.log.length;
+  s.act({ type: "graded", verdict: "right", reply: "late" });
+  assert(s.state.log.length === before, "a late grade changed the session");
+}
+
+// 7b. The AI tutor: answers in your own words. A wrong one keeps the question open with the tutor's
+//     narrower question; a "close" follow-up isn't another miss; a reasoned right answer needs no "why?".
+{
+  const s = freshSession("learning", true);
+  toLoop(s);
+  let guard = 0;
+  while (!(s.view().type === "open" && s.view().ctx === "loop") && guard++ < 40) s.act(rightMove(s.view(), s.state));
+  assert(s.view().type === "open" && s.view().idk && !s.view().followup, "a loop question did not ask for a typed answer");
+  const q = s.view().q;
+  const mis = (q.probes || []).map((p) => p.mis).find(Boolean) || "";
+  s.act({ type: "write", text: "Wrong idea.", conf: "think" });
+  assert(s.view().type === "wait", "a typed answer did not wait for its grade");
+  s.act({ type: "graded", verdict: "wrong", reply: "What if w were 0?", mis });
+  assert(s.view().type === "open" && s.view().followup && s.state.cur.fails === 1, "a wrong typed answer did not keep the question open");
+  if (mis) assert(s.state.mis[mis] === 1, "the misconception was not recorded");
+  s.act({ type: "write", text: "Getting there.", conf: "think" });
+  s.act({ type: "graded", verdict: "wrong", close: true, reply: "So, back to the question?" });
+  assert(s.state.cur.fails === 1 && s.view().type === "open", "a close follow-up counted as another miss");
+  s.act({ type: "write", text: "The right answer, because of the reason.", conf: "think" });
+  s.act({ type: "graded", verdict: "right", reasoned: true, reply: "Yes." });
+  if (s.view().type === "push") s.act({ type: "push", hold: true });
+  assert(!s.state.cur || s.state.cur.q !== q.id, "a reasoned right answer was asked why");
+  assert(s.state.due.some((d) => d.skill === q.skill), "a right answer after a miss was not scheduled for recall");
+  // "Show choices" switches the question to multiple choice; a failed request does too.
+  guard = 0;
+  while (s.view().type !== "open" && guard++ < 40) s.act(rightMove(s.view(), s.state));
+  s.act({ type: "choices" });
+  assert(s.view().type === "choice", "show choices did not show the choices");
+  s.act(rightMove(s.view(), s.state));
+  guard = 0;
+  while (s.view().type !== "open" && guard++ < 40) s.act(rightMove(s.view(), s.state));
+  s.act({ type: "write", text: "x", conf: "think" });
+  s.act({ type: "graded", failed: "The AI tutor took too long to answer." });
+  assert(s.view().type === "choice" && /choices instead/.test(s.state.log[s.state.log.length - 1].text), "a failed grade did not fall back to choices");
+  // Three misses: the direct explanation.
+  s.act(rightMove(s.view(), s.state));
+  guard = 0;
+  while (!(s.view().type === "open" && s.view().ctx === "loop") && guard++ < 40) s.act(rightMove(s.view(), s.state));
+  const q2 = s.view().q;
+  for (let k = 0; k < 3 && s.state.cur && s.state.cur.q === q2.id; k++) {
+    if (s.view().type !== "open") break;
+    s.act({ type: "write", text: "Wrong.", conf: "think" });
+    s.act({ type: "graded", verdict: "wrong", reply: "Hmm?" });
+    if (s.view().type === "push") s.act({ type: "push", hold: true });
+  }
+  assert(s.state.log.some((m) => m.t === "explain" && m.q === q2.id), "three wrong typed answers did not get the direct explanation");
+}
+
+// 8. The AI tutor: a teach-back in your own words after the correction.
+{
+  const s = freshSession("attention", true);
+  for (const sk of COURSES[1].skills) s.state.levels[sk.id] = 4;
+  s.state.target = 5;
+  s.state.phase = "done";
+  s.act({ type: "practice" });
+  let seenTeach = false;
+  for (let i = 0; i < 120 && !seenTeach; i++) {
+    const v = s.view();
+    if (v.type === "text" && v.kind === "teach") seenTeach = true;
+    else s.act(rightMove(v, s.state));
+  }
+  assert(seenTeach, "a teach-back never asked for a written explanation");
+  s.act({ type: "say", text: "Here is how I'd explain it to a newcomer." });
+  s.act({ type: "graded", verdict: "right", reply: "A newcomer would learn the right thing from that." });
+  const skill = s.state.log.filter((m) => m.t === "say" && m.k === "teach").pop();
+  assert(skill, "no teach-back message");
+}
+
+// 9. The AI tutor: one-off questions it doesn't have a hand-written answer for.
+{
+  const s = freshSession("serving", true);
+  toLoop(s);
+  const open = s.state.cur.q;
+  const r = s.command("is the sky blue?");
+  assert(r.ai && s.state.aiq && s.state.aiq.open === open, "a question was not handed to the AI tutor");
+  s.command("why is it blue?");
+  assert(s.state.log.slice(-2).some((m) => /One at a time/.test(m.text)), "a second question while one was pending was not refused");
+  s.act({ type: "aiquick", answer: "Outside office hours." });
+  assert(!s.state.aiq && s.state.log.some((m) => m.t === "aiquick"), "the AI answer was not shown");
+  assert(s.state.cur && s.state.cur.q === open, "a quick question lost the open question");
+  s.command("what is softmax?");
+  assert(s.state.log.filter((m) => m.t === "quick").pop().skill === "softmax", "a hand-written quick answer was not preferred");
+  // Not during the diagnostic.
+  const d = freshSession("serving", true);
+  d.act({ type: "target", value: 4 });
+  d.command("is the sky blue?");
+  assert(!d.state.aiq && d.state.log.slice(-2).some((m) => /Not during the diagnostic/.test(m.text)), "an AI question was allowed during the diagnostic");
+}
+
+// 10. A whole course with the AI tutor on still reaches a passed final.
+{
+  const s = freshSession("learning", true);
+  toLoop(s);
+  let written = 0;
+  for (let i = 0; i < 1200 && s.state.phase !== "done"; i++) {
+    const v = s.view();
+    if (v.type === "text") written++;
+    s.act(rightMove(v, s.state));
+  }
+  assert(s.state.phase === "done", `with the AI tutor on, the course did not finish (levels ${JSON.stringify(s.state.levels)})`);
+  assert(written >= 3, "the AI tutor rarely asked for a written explanation");
+}
+
 // ------------------------------------------------------------ commands and save state
 
 {
@@ -361,7 +531,7 @@ function toLoop(s) {
 // ------------------------------------------------------------ every screen and message type
 
 hooks.setScreen("home");
-assert(/Office Hours/.test(app.innerHTML) && /Teach me properly/.test(app.innerHTML) && /Just a quick answer/.test(app.innerHTML), "the home screen lacks the guard");
+assert(/Office Hours/.test(app.innerHTML) && /Quick answers/.test(app.innerHTML) && COURSES.every((c) => app.innerHTML.includes(c.title)), "the home screen is missing a course or the quick answers");
 hooks.setScreen("reference");
 assert(/Quick answers/.test(app.innerHTML) && /Softmax/.test(app.innerHTML), "the quick-answer desk did not render");
 hooks.openCourse("serving");
@@ -384,4 +554,102 @@ assert(entry, "games.js has no office-hours entry");
 const progress = entry.progress();
 assert(progress && progress.percent > 0 && progress.stats.length === 3, "the library progress is wrong");
 
-console.log(`Smoke test OK: ${summaries.join("; ")}; full mastery to 5/5; probes, explanations, guesses, reviews, pushback, failed final, commands, save and resume.`);
+// ------------------------------------------------------------ the AI tutor on the page, with the LiftWing stub
+
+const settle = async () => {
+  for (let i = 0; i < 10; i++) await new Promise((r) => setImmediate(r));
+};
+// Play on the page as a strong student; the page sends typed answers to the stub, so wait for each.
+async function playPage(until, limit) {
+  for (let i = 0; i < limit; i++) {
+    const v = view();
+    if (until(v)) return v;
+    if (v.type === "wait") await settle();
+    else if (v.type === "plan") hooks.act({ type: "start" });
+    else hooks.act(rightMove(v));
+  }
+  throw new Error("the page got stuck with the AI tutor on: " + view().type);
+}
+
+(async () => {
+  // On by default, and the switch says so.
+  delete storage["officehours.ai"];
+  hooks.setScreen("home");
+  assert(/role="switch" aria-checked="true"/.test(app.innerHTML) && /AI tutor on/.test(app.innerHTML), "the AI tutor should be on by default, and say what it sends");
+  hooks.toggleAI();
+  assert(storage["officehours.ai"] === "off" && /AI tutor off/.test(app.innerHTML), "the AI switch did not turn it off");
+  hooks.toggleAI();
+
+  delete hooks.store.sessions.learning;
+  hooks.openCourse("learning");
+  assert(/AI on/.test(app.innerHTML), "the session does not show the AI tutor is on");
+  // The diagnostic takes typed answers too, and gives no feedback on them.
+  assert(view().type === "open" && view().ctx === "diag", "the diagnostic did not ask for a typed answer");
+  aiReplies.push({ verdict: "wrong", reasoned: false, mis: "", reply: "What happens to the loss if you step uphill?" });
+  context.document.getElementById("say-input").value = "No idea, maybe up?";
+  hooks.submitText();
+  assert(view().type === "wait" && hooks.inflight, "the page did not send the typed answer");
+  await settle();
+  let call = aiCalls[aiCalls.length - 1];
+  assert(/api\.wikimedia\.org\/service\/lw\/inference\/v1\/models\/llm-qwen38-27b\/openai\/v1\/chat\/completions$/.test(call.url), "the wrong endpoint");
+  assert(call.body.model === "llm-qwen38-27b" && call.body.response_format.type === "json_schema" && call.headers["Api-User-Agent"], "the request is wrong");
+  assert(/No idea, maybe up\?/.test(call.body.messages[1].content) && /Right answer:/.test(call.body.messages[1].content), "the answer or the answer key was not sent");
+  assert(!st().log.some((m) => m.t === "tutor" && m.ai), "the diagnostic showed the AI tutor's reply");
+  assert(st().diag.res.length === 1 && !st().diag.res[0].ok, "the typed diagnostic answer was not recorded");
+
+  // Into the loop: a wrong typed answer gets the tutor's narrower question, and the box stays open.
+  await playPage((v) => st().phase === "loop" && v.type === "open" && !v.followup, 60);
+  const q = view().q;
+  aiReplies.push({ verdict: "wrong", reasoned: false, mis: "", reply: "Try $w = 0$: which way is downhill?" });
+  context.document.getElementById("say-input").value = "It goes the other way.";
+  hooks.submitText();
+  await settle();
+  // Devil's advocate can come first, for wrong answers too.
+  if (view().type === "push") hooks.act({ type: "push", hold: true });
+  const reply = st().log.filter((m) => m.t === "tutor" && m.ai).pop();
+  assert(reply && reply.text === "Try `w = 0`: which way is downhill?", "the narrower question was not shown, or LaTeX was not tidied: " + (reply && reply.text));
+  assert(view().type === "open" && view().followup && st().cur.q === q.id, "after a wrong typed answer, the question did not stay open");
+  // Rate limited: the tutor says so and offers the choices.
+  aiReplies.push(429);
+  context.document.getElementById("say-input").value = "Downhill, so subtract.";
+  hooks.submitText();
+  await settle();
+  assert(/100 requests an hour/.test(st().log.map((m) => m.text || "").join(" ")), "a rate limit was not explained");
+  assert(view().type === "choice", "after a failed request, the choices were not offered");
+  hooks.act(rightMove(view()));
+
+  // A question for the tutor through the ask bar.
+  aiReplies.push({ answer: "That's outside office hours." });
+  hooks.runCommand("who won the world cup in 2018");
+  assert(/thinking about your question/.test(app.innerHTML), "the page did not show it was waiting for the tutor");
+  await settle();
+  assert(lastOf("aiquick") && /outside office hours/.test(lastOf("aiquick").text), "the tutor's answer was not shown");
+
+  // A late result for a question the player has moved on from is dropped.
+  await playPage((v) => v.type === "open", 60);
+  context.document.getElementById("say-input").value = "Something.";
+  hooks.submitText();
+  const was = st().cur.q;
+  hooks.runCommand("just tell me");
+  await settle();
+  assert(!st().cur || st().cur.q !== was, "just tell me did not move on");
+  assert(!(st().cur && st().cur.mode === "grading" && st().cur.q !== was && st().log.filter((m) => m.t === "you").pop().text === "Something."), "a late grade was applied to the next question");
+
+  // The whole course still finishes with the AI tutor on.
+  await playPage((v) => st().phase === "done", 1500);
+  assert(lastOf("final") && lastOf("final").pass, "the course did not finish with the AI tutor on");
+
+  // Turned off: choices, and nothing more is sent.
+  storage["officehours.ai"] = "off";
+  const calls = aiCalls.length;
+  hooks.openCourse("attention");
+  hooks.act({ type: "practice" });
+  for (let i = 0; i < 40; i++) hooks.act(rightMove(view()));
+  await settle();
+  assert(aiCalls.length === calls && view().type !== "open" && view().type !== "text", "the AI tutor was used while off");
+
+  console.log(`Smoke test OK: ${summaries.join("; ")}; full mastery to 5/5; probes, explanations, guesses, reviews, pushback, failed final, commands, save and resume; the AI tutor (${aiCalls.length} stubbed requests).`);
+})().catch((e) => {
+  console.error(e);
+  process.exit(1);
+});

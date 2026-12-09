@@ -33,7 +33,7 @@
     <td align="center"><h3>300+</h3><sub>challenges</sub></td>
     <td align="center"><h3>240</h3><sub>AI concepts in play</sub></td>
     <td align="center"><h3>13</h3><sub>simulated shell sessions</sub></td>
-    <td align="center"><h3>0</h3><sub>bytes sent anywhere</sub></td>
+    <td align="center"><h3>0</h3><sub>bytes sent, except to the AI tutor</sub></td>
   </tr>
 </table>
 
@@ -144,6 +144,8 @@ time. Wrong answers get narrower questions, right ones get "why?" and
 pushback, and levels only rise on evidence. **3 courses, 15 subskills**, and a
 final exam, after the method of Jane Street's
 [socratic-tutor skill](https://github.com/janestreet/agent_skills/blob/master/socratic-tutor%2FSKILL.md).
+You answer in your own words; an AI tutor (Qwen3.8 on Wikimedia's
+LiftWing) grades it and asks back. It also runs offline as multiple choice.
 
 `Tutor` `ML theory` `Transformers` `LLM serving`
 

@@ -41,7 +41,10 @@
     pushback: 0.3, // chance of devil's advocate on a confident answer
     pushbackHigh: 0.45, // ... once the subskill is at level 3 or more
     maxFails: 3, // failed attempts before a direct explanation
+    maxTurns: 5, // written replies on one question before a direct explanation
     finalSlack: 1, // subskill questions you may miss in the final and still pass
+    aiWhy: 0.35, // with the AI tutor on: chance of "why?" in your own words after a right answer
+    aiTries: 2, // written explanations that don't hold before a direct explanation
     logMax: 200,
   };
   const IDK = -1;
@@ -188,6 +191,8 @@
   function session(course, state, opts) {
     const options = opts || {};
     const rnd = options.random || Math.random;
+    // The optional AI tutor (js/ai.js). The page runs the requests; the rules stay here.
+    const aiOn = () => !!(options.ai && options.ai());
     const ix = index(course);
     const S = state || fresh(course);
     const Q = (id) => ix.byId[id];
@@ -336,8 +341,7 @@
       } else if (S.levels[S.focus] >= S.target) {
         const was = S.focus;
         S.focus = suggestFocus();
-        tutor(`**${name(was)}** is at ${S.levels[was]}/5. Next I suggest **${name(S.focus)}**. (Click any subskill on the map to choose another.)`);
-        showMap();
+        tutor(`**${name(was)}** is at ${S.levels[was]}/5. On to **${name(S.focus)}**.`);
       }
       // Genuinely new material gets a short introduction, then straight back to questions.
       if (!S.introduced[S.focus] && S.levels[S.focus] <= 1) {
@@ -380,7 +384,6 @@
       S.levels[skill] = L + 1;
       S.ev[skill] = [];
       say({ t: "level", skill, from: L, to: L + 1 });
-      showMap();
     }
 
     function slip(skill) {
@@ -391,7 +394,6 @@
         S.ev[skill] = [];
         S.focus = skill;
         tutor(`That was a review of **${name(skill)}**, from earlier. It didn't hold, so it drops to ${L - 1}/5. We'll revisit it now.`);
-        showMap();
       } else {
         tutor(`That was a review of **${name(skill)}**.`);
       }
@@ -407,8 +409,9 @@
       const prompted = c.ctx === "retest" || (S.told[q.skill] != null && S.turn - S.told[q.skill] < RULES.promptedWindow);
       S.stats.right++;
       if (!assisted) S.stats.first++;
-      let text = c.defended ? "It is right, and you held it under pressure." : pick(RIGHT);
-      if (q.note) text += " " + q.note;
+      // After a written explanation that held, the AI tutor's reply was the confirmation.
+      let text = c.aiOk ? "" : c.defended ? "It is right, and you held it under pressure." : pick(RIGHT);
+      if (q.note && !c.aiOk) text += " " + q.note;
       if (assisted) text += " You needed help to get there, so I'll come back to this idea later, without the help.";
       else if (guess) text += " But you said you were guessing, so it doesn't count as evidence yet. I'll ask about it again.";
       else if (c.ctx === "retest") text += " That one was right after I told you, so it doesn't prove recall yet. I'll come back to it.";
@@ -416,7 +419,8 @@
         S.stats.reviews++;
         text += ` (That was a review of ${name(q.skill)}. It held.)`;
       }
-      tutor(text, q.source ? { source: q.source } : null);
+      text = text.trim();
+      if (text || q.source) tutor(text || "Further reading:", q.source ? { source: q.source } : null);
       S.practiced[q.skill] = S.turn;
       S.cur = null;
       if (!guess) S.ev[q.skill].push({ q: q.id, tier: q.tier, kind: q.kind, un: !prompted, as: assisted });
@@ -496,10 +500,7 @@
     function startDiag() {
       S.phase = "diag";
       S.diag = { i: 0, res: [] };
-      tutor(
-        `Before teaching anything, I'll ask ${course.diagnostic.length} questions, one at a time, from easy to hard, to see what you already know. ` +
-          "No hints and no feedback yet. Say how sure you are each time; “I don't know” is a perfectly good answer.",
-      );
+      tutor(`**${course.title}.** First, ${course.diagnostic.length} questions, easy to hard, to see what you already know. No feedback until the end, and “I don't know” is a fine answer.`);
       ask(Q(course.diagnostic[0]), "diag");
     }
 
@@ -518,7 +519,7 @@
       showMap();
       const L = S.levels[S.focus];
       const why = L === 0 ? "it's new to you, and the later subskills build on it" : "it's your lowest level, and the later subskills build on the early ones";
-      tutor(`I suggest we start with **${name(S.focus)}**: ${why}. Or click any subskill on the map to start there instead.`);
+      tutor(`I suggest we start with **${name(S.focus)}**: ${why}. Or pick another on the map.`);
     }
 
     function startFinal() {
@@ -585,21 +586,23 @@
 
     // ---------------------------------------------------------- moves
 
-    function answer(choice, conf) {
+    // typed: an answer in the player's own words, already graded by the AI tutor: { ok, text, reply, mis }.
+    function answer(choice, conf, typed) {
       const c = S.cur;
       if (!c || c.mode !== "ask") return;
       const q = Q(c.q);
       const confidence = choice === IDK ? "idk" : CONFS.includes(conf) ? conf : "think";
-      say({ t: "you", text: choiceText(q, choice), conf: confidence });
+      if (!typed) say({ t: "you", text: choiceText(q, choice), conf: confidence });
       if (c.firstConf == null) {
         c.firstConf = confidence;
         c.firstChoice = choice;
       }
-      const ok = isCorrect(q, choice);
+      const ok = typed ? typed.ok : isCorrect(q, choice);
+      if (typed && !ok && typed.mis && c.fails === 0) S.mis[typed.mis] = (S.mis[typed.mis] || 0) + 1;
 
       if (c.ctx === "diag" || c.ctx === "final") {
         if (choice !== IDK) calibrate(ok);
-        if (!ok && choice !== IDK && q.probes) {
+        if (!typed && !ok && choice !== IDK && q.probes) {
           const pi = findProbe(q, choice, []);
           if (pi >= 0 && q.probes[pi].mis && q.probes[pi].for) S.mis[q.probes[pi].mis] = (S.mis[q.probes[pi].mis] || 0) + 1;
         }
@@ -615,6 +618,8 @@
       if (q.kind === "teach") {
         calibrate(ok);
         if (!ok) return wrong(choice);
+        // With the AI tutor, the correction is written, not picked.
+        if (aiOn() && !c.choices) return startSay("teach", "Yes, that's the one. How would you correct it? Write it as you'd tell the new hire.");
         c.mode = "fix";
         c.porder = shuffle(q.fix.options.length);
         tutor("Yes, that's the one.");
@@ -629,8 +634,10 @@
         c.pushed = true;
         c.mode = "push";
         c.pushChoice = choice;
+        c.pushOk = ok;
+        c.pushTyped = typed || null;
         calibrate(ok);
-        tutor(pick(PUSHBACKS)(short(choiceText(q, choice))));
+        tutor(pick(PUSHBACKS)(short(typed ? typed.text : choiceText(q, choice))));
         return;
       }
       if (c.wavered && c.firstOk && !ok) {
@@ -644,45 +651,162 @@
         return next();
       }
       calibrate(ok);
-      if (ok) {
-        if (q.why && !c.whyDone) {
+      if (ok) return afterRight(c.wavered ? "Right. Now, why?" : "Right answer. Now, why is it right?", "Right. Now, in your own words: why?");
+      if (typed) return wrongTyped(typed);
+      wrong(choice);
+    }
+
+    // A wrong answer in the player's own words: the AI tutor's narrower question, then they answer again.
+    // A "close" reply to the tutor's follow-up is progress, not another miss; the exchange is still capped.
+    function wrongTyped(typed) {
+      const c = S.cur;
+      const q = Q(c.q);
+      c.turns = (c.turns || 0) + 1;
+      if (!(typed.close && c.fails > 0)) {
+        c.fails++;
+        S.fails[q.skill]++;
+        if (c.fails === 1) {
+          S.ev[q.skill].pop();
+          if (c.ctx === "review") slip(q.skill);
+        }
+      }
+      if (c.fails >= RULES.maxFails || c.turns >= RULES.maxTurns) return explain("Not quite.");
+      c.mode = "ask";
+      tutor(typed.reply || pick(WRONG), { ai: !!typed.reply });
+    }
+
+    function writeAnswer(text, conf) {
+      const c = S.cur;
+      const t = String(text == null ? "" : text).trim();
+      if (!c || c.mode !== "ask" || !t) return;
+      const q = Q(c.q);
+      if (!q.options || q.kind === "teach") return;
+      say({ t: "you", text: t, conf: conf === "guess" ? "guess" : undefined });
+      c.said = t.slice(0, 2000);
+      c.sayConf = conf === "guess" ? "guess" : "think";
+      c.gradeKind = "answer";
+      c.mode = "grading";
+    }
+
+    // A right answer: maybe ask why, as a choice or (with the AI tutor) in your own words.
+    function afterRight(whyLead, sayLead) {
+      const c = S.cur;
+      const q = Q(c.q);
+      // An answer written with its reason needs no "why?".
+      if (c.reasoned) c.whyDone = true;
+      const writable = c.firstConf !== "guess" && !c.saidDone && !c.reasoned && (q.why || c.ctx === "loop" || c.ctx === "recall");
+      if (aiOn() && writable && (q.why || rnd() < RULES.aiWhy)) return startSay("why", sayLead);
+      if (q.why && !c.whyDone) {
+        c.mode = "why";
+        c.porder = shuffle(q.why.options.length);
+        tutor(whyLead);
+        say({ t: "why", q: q.id });
+        return;
+      }
+      return correct();
+    }
+
+    // ---------------------------------------------------------- written explanations (AI tutor)
+
+    function startSay(kind, lead) {
+      const c = S.cur;
+      c.mode = "say";
+      c.sayKind = kind;
+      c.hist = [];
+      if (lead) tutor(lead);
+      say({ t: "say", q: c.q, k: kind });
+    }
+
+    // The player sends an explanation. The page grades it, then calls graded().
+    function sayText(text) {
+      const c = S.cur;
+      const t = String(text == null ? "" : text).trim();
+      if (!c || c.mode !== "say" || !t) return;
+      say({ t: "you", text: t });
+      c.said = t.slice(0, 2000);
+      c.mode = "grading";
+    }
+
+    function graded(m) {
+      const c = S.cur;
+      if (!c || c.mode !== "grading") return;
+      const q = Q(c.q);
+      if (c.gradeKind === "answer") {
+        c.mode = "ask";
+        c.gradeKind = null;
+        if (m.failed) {
+          c.choices = true;
+          tutor(`${m.failed} Pick from the choices instead.`);
+          return;
+        }
+        const ok = m.verdict === "right";
+        c.hist = c.hist || [];
+        c.hist.push({ you: c.said, tutor: ok ? "(right)" : String(m.reply || "") });
+        if (ok) c.reasoned = !!m.reasoned;
+        return answer(ok ? q.answer : -2, c.sayConf, { ok, close: !!m.close, text: c.said, reply: String(m.reply || "").trim(), mis: m.mis || "" });
+      }
+      if (m.failed) {
+        c.saidDone = true;
+        tutor(`${m.failed} I'll skip the written explanation this time.`);
+        if (c.sayKind === "why" && q.why && !c.whyDone) {
           c.mode = "why";
           c.porder = shuffle(q.why.options.length);
-          tutor(c.wavered ? "Right. Now, why?" : "Right answer. Now, why is it right?");
+          tutor("Pick the reason instead:");
           say({ t: "why", q: q.id });
           return;
         }
         return correct();
       }
-      wrong(choice);
+      const reply = String(m.reply || "").trim();
+      c.hist.push({ you: c.said, tutor: reply });
+      if (m.verdict === "right") {
+        c.saidDone = true;
+        c.whyDone = true;
+        c.aiOk = true;
+        tutor(reply || "That's the reason.", { ai: true });
+        return correct();
+      }
+      c.fails++;
+      c.whyFails++;
+      S.fails[q.skill]++;
+      if (c.whyFails >= RULES.aiTries) {
+        return explain(c.sayKind === "teach" ? "That explanation would still mislead a newcomer." : "The answer was right, but the explanation doesn't hold yet.");
+      }
+      c.mode = "say";
+      tutor(reply || "Not quite. What's missing?", { ai: true });
+      say({ t: "say", q: q.id, k: c.sayKind, again: true });
+    }
+
+    // A one-off question for the AI tutor: the page answers it, then calls aiQuick().
+    function aiQuick(m) {
+      if (!S.aiq) return;
+      S.aiq = null;
+      if (m.failed) tutor(m.failed);
+      else say({ t: "aiquick", text: String(m.answer || "") });
+      if (S.cur) tutor("Back to where we were.");
     }
 
     function push(hold) {
       const c = S.cur;
       if (!c || c.mode !== "push") return;
       const q = Q(c.q);
-      const ok = isCorrect(q, c.pushChoice);
+      const ok = c.pushOk != null ? c.pushOk : isCorrect(q, c.pushChoice);
       say({ t: "you", text: hold ? "I stand by it." : "Let me reconsider." });
       if (hold) {
         c.mode = "ask";
         if (ok) {
           c.defended = true;
           S.stats.defended++;
-          if (q.why && !c.whyDone) {
-            c.mode = "why";
-            c.porder = shuffle(q.why.options.length);
-            tutor("You stood by it. Then tell me why it's right.");
-            say({ t: "why", q: q.id });
-            return;
-          }
-          return correct();
+          return afterRight("You stood by it. Then tell me why it's right.", "You stood by it. Then tell me, in your own words, why it's right.");
         }
         tutor("You stood by it, but it isn't right.");
-        return wrong(c.pushChoice);
+        return c.pushTyped ? wrongTyped(c.pushTyped) : wrong(c.pushChoice);
       }
       c.wavered = true;
       c.firstOk = ok;
       c.mode = "ask";
+      c.pushOk = null;
+      c.pushTyped = null;
       tutor("Then answer again.");
       say({ t: "q", q: q.id, ctx: c.ctx, skill: q.skill, again: true });
     }
@@ -750,10 +874,7 @@
           S.focus = move.skill && skillOf(move.skill) ? move.skill : S.focus;
           S.phase = "loop";
           say({ t: "you", text: `Start with ${name(S.focus)}.` });
-          tutor(
-            "From here on I'll teach mostly by asking. I'll explain only what you couldn't work out yourself, and I'll come back to earlier subskills without warning. " +
-              "Type or click a command any time: show progress, harder, easier, just tell me, save state.",
-          );
+          tutor("From here on I teach by asking. I explain only what you can't work out, and I come back to earlier subskills without warning.");
           next();
           return;
         case "focus":
@@ -771,6 +892,17 @@
           return push(!!move.hold);
         case "pick":
           return choose(move.choice);
+        case "say":
+          return sayText(move.text);
+        case "write":
+          return writeAnswer(move.text, move.conf);
+        case "choices":
+          if (S.cur && S.cur.mode === "ask") S.cur.choices = true;
+          return;
+        case "graded":
+          return graded(move);
+        case "aiquick":
+          return aiQuick(move);
         case "mastery":
           if (S.phase !== "done" || S.target >= 5) return;
           S.target = 5;
@@ -859,14 +991,24 @@
       if (/^(help|commands|\?)$/.test(t)) {
         tutor(
           "Commands: **show progress** (the skill map) · **harder** / **easier** · **just tell me** (answer the current question directly; it won't count) · " +
-            "**save state** (a block you can paste later) · **resume from:** followed by a saved block. Keys: 1–9 pick, then S / F / G for sure, fairly sure, guessing; 0 for “I don't know”.",
+            "**save state** (a block you can paste later) · **resume from:** followed by a saved block. With the AI tutor on, anything else is a question for the tutor. Keys: 1–9 pick, G marks a guess, 0 is “I don't know”.",
         );
         return {};
       }
-      if (/^(what|what's|whats|explain|define|how|why|tell me about)\b/.test(t)) {
-        const hit = lookup(options.courses || [course], text);
+      if (/^(what|what's|whats|explain|define|how|why|tell me about)\b/.test(t) || /\?$/.test(t) || aiOn()) {
+        let hit = lookup(options.courses || [course], text);
+        // With the AI tutor on, a weak match (a word in an intro, not a name or keyword) goes to the AI instead.
+        if (hit && aiOn() && hit.score < 3) hit = null;
         if (hit) say({ t: "quick", course: hit.course.id, skill: hit.skill.id });
-        else tutor("That's a one-off question, and I don't have a quick answer for it here. The quick-answer desk on the home screen lists every subskill.");
+        else if (aiOn()) {
+          const c = S.cur;
+          if (c && (c.ctx === "diag" || c.ctx === "final")) tutor(`Not during the ${c.ctx === "diag" ? "diagnostic" : "final assessment"}. Ask me again afterwards.`);
+          else if (S.aiq) tutor("One at a time: I'm still answering your last question.");
+          else {
+            S.aiq = { text: text.slice(0, 1000), open: c ? c.q : null };
+            return { ai: true };
+          }
+        } else tutor("That's a one-off question, and I don't have a quick answer for it here. The quick-answer desk on the home screen lists every subskill.");
         if (S.cur) tutor("Back to where we were.");
         return {};
       }
@@ -882,6 +1024,8 @@
       const q = Q(c.q);
       const base = { q, ctx: c.ctx, mode: c.mode };
       if (c.mode === "push") return Object.assign(base, { type: "push" });
+      if (c.mode === "say") return Object.assign(base, { type: "text", kind: c.sayKind });
+      if (c.mode === "grading") return Object.assign(base, { type: "wait" });
       if (c.mode === "probe") {
         const p = q.probes[c.probe];
         return Object.assign(base, { type: "choice", conf: false, options: c.porder.map((i) => ({ i, text: p.options[i] })) });
@@ -889,6 +1033,8 @@
       if (c.mode === "why") return Object.assign(base, { type: "choice", conf: false, options: c.porder.map((i) => ({ i, text: q.why.options[i] })) });
       if (c.mode === "fix") return Object.assign(base, { type: "choice", conf: false, options: c.porder.map((i) => ({ i, text: q.fix.options[i] })) });
       if (q.kind === "compute") return Object.assign(base, { type: "input", conf: true, unit: q.input.unit || "", idk: true });
+      // With the AI tutor: answer in your own words; the choices are one click away.
+      if (q.kind !== "teach" && aiOn() && !c.choices) return Object.assign(base, { type: "open", conf: true, idk: true, followup: c.fails > 0 });
       if (q.kind === "teach") return Object.assign(base, { type: "choice", conf: true, idk: true, lines: true, options: q.lines.map((t, i) => ({ i, text: t })) });
       return Object.assign(base, { type: "choice", conf: true, idk: true, options: c.order.map((i) => ({ i, text: q.options[i] })) });
     }
@@ -908,10 +1054,10 @@
       return `For ${L + 1}/5: 2 separate right answers ${L >= 3 ? "without help" : ""} (${Math.min(2, ids.size)}/2), at least one unprompted ${un ? "✓" : "✗"}.`.replace("  ", " ");
     }
 
-    if (!S.log.length && S.phase === "target") {
-      tutor(`**${course.title}.** ${course.blurb}`);
-      tutor(`I've broken the topic into ${course.skills.length} subskills: ${course.skills.map((s) => `**${s.name}**`).join(", ")}. I'll track each one from 0 (unaware) to 5 (you could teach it).`);
-      tutor("First: how far do you want to go? **4/5** means you can do it on your own. **5/5** adds edge cases and explaining it to someone else.");
+    // A new course starts with the diagnostic. The target is 4/5; 5/5 is offered after the final.
+    if (S.phase === "target") {
+      S.target = 4;
+      startDiag();
     }
 
     return { state: S, course, act, command, view, mapText, saveBlock, progressNote, Q, name, pickQuestion };

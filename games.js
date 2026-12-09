@@ -195,8 +195,8 @@
       path: "games/office-hours/index.html",
       tagline: "A Socratic tutor that teaches by asking, until you've mastered it.",
       description:
-        "A diagnostic, then a skill map from 0 to 5 and one question at a time. Wrong answers get a narrower question instead of the answer, right ones get pushed back on, reviews come without warning, and levels are earned. Three courses: how models learn, attention, and serving LLMs.",
-      tags: ["Tutor", "ML theory", "Transformers", "LLM serving", "Mastery"],
+        "Answer in your own words; an AI tutor (Qwen3.8 on Wikimedia's LiftWing) grades it, and when you're wrong it asks a narrower question instead of telling you. A skill map from 0 to 5, reviews without warning, and levels earned on evidence. Three courses: how models learn, attention, and serving LLMs.",
+      tags: ["Tutor", "AI tutor", "ML theory", "Transformers", "LLM serving"],
       cover: "office-hours",
       accent: "#e2a03f",
       facts: [
