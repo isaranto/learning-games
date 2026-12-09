@@ -99,6 +99,16 @@
           "sizes": "192x192"
         }
       ]
+    },
+    {
+      "name": "Office Hours",
+      "url": "games/office-hours/index.html",
+      "icons": [
+        {
+          "src": "shared/app/icon-192.png",
+          "sizes": "192x192"
+        }
+      ]
     }
   ]
 }

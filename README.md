@@ -33,7 +33,7 @@
     <td align="center"><h3>300+</h3><sub>challenges</sub></td>
     <td align="center"><h3>240</h3><sub>AI concepts in play</sub></td>
     <td align="center"><h3>13</h3><sub>simulated shell sessions</sub></td>
-    <td align="center"><h3>0</h3><sub>bytes sent anywhere</sub></td>
+    <td align="center"><h3>0</h3><sub>bytes sent, except to the AI tutor</sub></td>
   </tr>
 </table>
 
@@ -148,6 +148,28 @@ really runs. **12 cases**, from the learning rate to a three-problem finale.
 
 </td>
 </tr>
+
+<tr>
+<td width="50%" valign="top">
+
+### 💡 Office Hours
+**A Socratic tutor that teaches by asking, until you've mastered it.**
+
+A diagnostic places you on a skill map, then the tutor asks one question at a
+time. Wrong answers get narrower questions, right ones get "why?" and
+pushback, and levels only rise on evidence. **3 courses, 15 subskills**, and a
+final exam, after the method of Jane Street's
+[socratic-tutor skill](https://github.com/janestreet/agent_skills/blob/master/socratic-tutor%2FSKILL.md).
+You answer in your own words; an AI tutor (Qwen3.8 on Wikimedia's
+LiftWing) grades it and asks back. It also runs offline as multiple choice.
+
+`Tutor` `ML theory` `Transformers` `LLM serving`
+
+</td>
+<td width="50%">
+<a href="games/office-hours/"><img src="docs/readme/office-hours.webp" alt="Office Hours" /></a>
+</td>
+</tr>
 </table>
 
 Each game has its own README with chapters, controls and content notes:
@@ -156,7 +178,8 @@ Each game has its own README with chapters, controls and content notes:
 [Latent Space](games/latent-space/README.md) ·
 [Token Rush](games/token-rush/README.md) ·
 [Peak Load](games/peak-load/README.md) ·
-[Gradient Travel](games/gradient-travel/README.md)
+[Gradient Travel](games/gradient-travel/README.md) ·
+[Office Hours](games/office-hours/README.md)
 
 ## 🚀 Quick start
 
@@ -218,6 +241,7 @@ games/
   token-rush/
   peak-load/
   gradient-travel/
+  office-hours/
   …                      more on the way
 tools/
   check-all.sh           runs every check in the repository
@@ -275,7 +299,7 @@ own `tools/validate-content.js` and `tools/smoke-test.js` when they exist.
 | What | License |
 |---|---|
 | **Code**: engines, library page, tools, styles, icons | [GPL-3.0-or-later](LICENSE) (the Wikimedia ML team's `inference-services` repository also uses the GPL v3) |
-| **Game content**: questions, answers, explanations, story text, and Debug Dojo scenarios in `games/*/js/content/` and `games/*/js/dojo/` | [CC BY-SA 4.0](LICENSE-CONTENT) |
+| **Game content**: questions, answers, explanations, story text, and Debug Dojo scenarios in `games/*/js/content/`, `games/*/js/dojo/` and `games/office-hours/js/courses/` | [CC BY-SA 4.0](LICENSE-CONTENT) |
 
 The fonts in `shared/fonts/` are under the SIL Open Font License 1.1 (see the
 OFL files next to them).

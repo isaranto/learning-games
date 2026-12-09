@@ -230,5 +230,41 @@
         };
       },
     },
+    {
+      id: "office-hours",
+      title: "Office Hours",
+      path: "games/office-hours/index.html",
+      tagline: "A Socratic tutor that teaches by asking, until you've mastered it.",
+      description:
+        "Answer in your own words; an AI tutor (Qwen3.8 on Wikimedia's LiftWing) grades it, and when you're wrong it asks a narrower question instead of telling you. A skill map from 0 to 5, reviews without warning, and levels earned on evidence. Three courses: how models learn, attention, and serving LLMs.",
+      tags: ["Tutor", "AI tutor", "ML theory", "Transformers", "LLM serving"],
+      cover: "office-hours",
+      accent: "#e2a03f",
+      facts: [
+        ["3", "courses"],
+        ["15", "subskills"],
+        ["141", "questions"],
+      ],
+      // Read the game's own saved state. Return null when the player has not started.
+      progress() {
+        const saved = readJson("officehours.v1");
+        if (!saved || !saved.started) return null;
+        // 3 courses of 5 subskills in games/office-hours/js/courses/ (tools/validate-content.js checks it).
+        const total = 15;
+        const sessions = Object.values(saved.sessions || {});
+        const levels = sessions.flatMap((s) => Object.values(s.levels || {}));
+        const points = levels.reduce((sum, l) => sum + Math.min(4, l), 0);
+        const independent = levels.filter((l) => l >= 4).length;
+        const passed = sessions.filter((s) => s.completed).length;
+        return {
+          percent: Math.min(100, Math.round((points / (total * 4)) * 100)),
+          stats: [
+            [`${independent}/${total}`, "subskills ≥ 4"],
+            [`${passed}/3`, "courses passed"],
+            [`${sessions.reduce((n, s) => n + ((s.stats && s.stats.asked) || 0), 0)}`, "questions"],
+          ],
+        };
+      },
+    },
   ];
 })();

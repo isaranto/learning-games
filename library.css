@@ -219,6 +219,11 @@ h1, h2, h3 { font-family: var(--display); margin: 0; letter-spacing: -.02em; }
 .cm-train { fill: var(--color-base); stroke: #ffcc33; stroke-width: 2; }
 .cm-board rect { fill: #111214; }
 .tr-title { font: 900 26px "Courier New", monospace; fill: #ffcc4d; letter-spacing: 3px; paint-order: stroke; stroke: #8c3a1b; stroke-width: 4px; }
+.oh-q { font: 700 38px Georgia, serif; fill: #fff8e6; text-anchor: middle; }
+.oh-bubble { font: italic 600 14px Georgia, serif; fill: #f5e6c8; text-anchor: middle; }
+.oh-map text { font: 8.5px "Courier New", monospace; fill: #cbbf9f; }
+.oh-title { font: 700 26px Georgia, serif; fill: #f5e6c8; letter-spacing: 3px; }
+.oh-sub { font: 9.5px "Courier New", monospace; fill: #e2a03f; letter-spacing: .5px; }
 .tr-tag { font: 700 9px system-ui, sans-serif; fill: #fff; }
 .pl-title { font: 900 22px ui-monospace, Menlo, Consolas, monospace; fill: #ffd166; letter-spacing: 3px; }
 .pl-t { font: 900 10px ui-monospace, Menlo, Consolas, monospace; fill: #e8eef8; }
